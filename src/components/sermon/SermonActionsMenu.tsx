@@ -30,7 +30,6 @@ import { DeleteSermonDialog } from "@/components/sermon/DeleteSermonDialog";
 import { ArchiveSermonDialog } from "@/components/sermon/ArchiveSermonDialog";
 import { PermanentDeleteDialog } from "@/components/sermon/PermanentDeleteDialog";
 import { LinkSeriesDialog } from "@/components/sermon/LinkSeriesDialog";
-import { updateSermonMetaAction } from "@/lib/sermons/actions";
 import type { MockSermon } from "@/lib/mocks/sermons";
 
 interface SermonActionsMenuProps {
