@@ -7,8 +7,6 @@ import { useEffect, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
-  CheckCircle2,
-  Circle,
   FileDown,
   FolderTree,
   Info,
@@ -16,7 +14,6 @@ import {
   MoreHorizontal,
   Trash2,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,7 +31,6 @@ import { ArchiveSermonDialog } from "@/components/sermon/ArchiveSermonDialog";
 import { PermanentDeleteDialog } from "@/components/sermon/PermanentDeleteDialog";
 import { LinkSeriesDialog } from "@/components/sermon/LinkSeriesDialog";
 import { updateSermonMetaAction } from "@/lib/sermons/actions";
-import { termsFor } from "@/lib/sermons/terminology";
 import type { MockSermon } from "@/lib/mocks/sermons";
 
 interface SermonActionsMenuProps {
@@ -54,8 +50,6 @@ export function SermonActionsMenu({
   const [permDeleteOpen, setPermDeleteOpen] = useState(false);
   const [linkSeriesOpen, setLinkSeriesOpen] = useState(false);
   const [isDemoMode, setIsDemoMode] = useState(false);
-  const router = useRouter();
-  const terms = termsFor(sermon.content_type);
 
   useEffect(() => {
     setIsDemoMode(!process.env.NEXT_PUBLIC_SUPABASE_URL);

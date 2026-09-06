@@ -5,7 +5,6 @@
 // e fallback IndexedDB → sync. Aqui ficam as operações que precisam de Server Action.
 
 import { z } from "zod";
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { emptyContentFor } from "@/lib/sermons/sessions";
