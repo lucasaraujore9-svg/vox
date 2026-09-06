@@ -8,13 +8,12 @@ import { ContentCard } from "@/components/sermon/ContentCard";
 import { VerseOfTheDay } from "@/components/bible/VerseOfTheDay";
 import type { MockSermon } from "@/lib/mocks/sermons";
 import { dashboardStats, listSermons } from "@/lib/sermons/queries";
-import type { FrameworkId, ContentType, SermonType, SermonStatus } from "@/types/database";
+import type { FrameworkId, ContentType, SermonType } from "@/types/database";
 
 export const metadata = { title: "Início" };
 
 interface DashboardData {
   total: number;
-  drafts: number;
   lastTitle: string;
   lastDate: string | null;
   recents: ReadonlyArray<MockSermon>;
@@ -39,7 +38,6 @@ async function loadData(): Promise<DashboardData> {
         content_type: s.content_type as ContentType,
         bible_ref: s.bible_ref ?? "",
         bible_book: s.bible_book ?? "",
-        status: s.status as SermonStatus,
         tags: s.tags ?? [],
         word_count: s.word_count ?? 0,
         preview: "",
@@ -49,7 +47,6 @@ async function loadData(): Promise<DashboardData> {
       }));
       return {
         total: stats?.total ?? 0,
-        drafts: stats?.drafts ?? 0,
         lastTitle: stats?.lastPreached?.title ?? ",",
         lastDate: stats?.lastPreached?.preached_at ?? null,
         recents,
@@ -61,7 +58,6 @@ async function loadData(): Promise<DashboardData> {
 
   return {
     total: 0,
-    drafts: 0,
     lastTitle: ",",
     lastDate: null,
     recents: [],
@@ -78,8 +74,7 @@ export default async function DashboardPage() {
           <p className="vox-eyebrow">Início · Hoje</p>
           <h1 className="vox-h1 mt-3">Bom dia, Pastor</h1>
           <p className="vox-body mt-3 max-w-lg">
-            Você tem {data.drafts} manuscritos em rascunho. Continue o trabalho
-            onde parou ou comece um novo.
+            Continue o trabalho onde parou ou comece um novo.
           </p>
         </div>
         <div className="flex gap-3">
@@ -107,20 +102,6 @@ export default async function DashboardPage() {
             <p className="text-xs text-vox-muted mt-2">
               sermões, palestras e aulas
             </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <p className="vox-eyebrow">Em rascunho</p>
-          </CardHeader>
-          <CardContent>
-            <p
-              className="vox-mono"
-              style={{ fontSize: "var(--vox-text-5xl)", fontWeight: 600, color: "var(--vox-gold)" }}
-            >
-              {data.drafts}
-            </p>
-            <p className="text-xs text-vox-muted mt-2">aguardando finalização</p>
           </CardContent>
         </Card>
         <Card>

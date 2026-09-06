@@ -13,7 +13,6 @@ const MOCK_COURSES = [
     title: "Provérbios para a vida cotidiana",
     ementa: "Estudo sistemático de Provérbios em 8 aulas, com aplicação prática para discípulos.",
     hours: 12.0,
-    status: "rascunho" as const,
     lesson_count: 4,
   },
   {
@@ -21,16 +20,10 @@ const MOCK_COURSES = [
     title: "Hermenêutica para pregadores",
     ementa: "Princípios de interpretação aplicados ao púlpito moderno.",
     hours: 16.0,
-    status: "publicado" as const,
     lesson_count: 8,
   },
 ];
 
-const STATUS_LABEL = {
-  rascunho: "Rascunho",
-  pronto: "Pronto",
-  publicado: "Publicado",
-} as const;
 
 export default function CoursesPage() {
   return (
@@ -53,9 +46,6 @@ export default function CoursesPage() {
           <Card key={course.id}>
             <CardHeader>
               <div className="flex items-center justify-between">
-                <Badge variant="secondary" className="text-xs font-normal">
-                  {STATUS_LABEL[course.status]}
-                </Badge>
                 <span className="vox-mono text-xs text-vox-muted">
                   {course.hours.toLocaleString("pt-BR")}h
                 </span>

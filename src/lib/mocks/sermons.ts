@@ -3,7 +3,7 @@
 // Antes do MVP existir, este arquivo trazia exemplos pra UI rodar sem backend,
 // já foi removido. Mantemos só os tipos e helpers de conteúdo.
 
-import type { ContentType, SermonStatus, SermonType } from "@/types/database";
+import type { ContentType, SermonType } from "@/types/database";
 import type { FrameworkId } from "./frameworks";
 import type { SermonContent } from "@/lib/sermons/sessions";
 import { emptyContentFor } from "@/lib/sermons/sessions";
@@ -16,7 +16,6 @@ export interface MockSermon {
   content_type: ContentType;
   bible_ref: string;
   bible_book: string;
-  status: SermonStatus;
   tags: string[];
   word_count: number;
   preview: string;

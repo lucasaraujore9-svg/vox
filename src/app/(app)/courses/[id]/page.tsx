@@ -57,18 +57,6 @@ export default async function CourseEditorPage({ params }: PageProps) {
               <Label htmlFor="hours">Carga horária total</Label>
               <Input id="hours" defaultValue="12" type="number" step="0.5" />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="status">Status</Label>
-              <select
-                id="status"
-                defaultValue="rascunho"
-                className="w-full h-10 rounded-md border border-input px-3 text-sm bg-card"
-              >
-                <option value="rascunho">Rascunho</option>
-                <option value="pronto">Pronto</option>
-                <option value="publicado">Publicado</option>
-              </select>
-            </div>
           </div>
 
           <div className="space-y-2">

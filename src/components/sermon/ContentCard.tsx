@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { MockSermon } from "@/lib/mocks/sermons";
-import { statusLabelFor, termsFor } from "@/lib/sermons/terminology";
+import { termsFor } from "@/lib/sermons/terminology";
 
 function formatRelative(iso: string): string {
   const date = new Date(iso);
@@ -71,9 +71,6 @@ export function ContentCard({
               Arquivado
             </Badge>
           ) : null}
-          <Badge variant="secondary" className="text-xs font-normal">
-            {statusLabelFor(sermon.content_type, sermon.status)}
-          </Badge>
         </div>
       </div>
 

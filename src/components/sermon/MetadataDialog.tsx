@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import type { MockSermon } from "@/lib/mocks/sermons";
-import { statusLabelFor, termsFor } from "@/lib/sermons/terminology";
+import { termsFor } from "@/lib/sermons/terminology";
 import { VOX_FRAMEWORKS } from "@/lib/mocks/frameworks";
 
 interface MetadataDialogProps {
@@ -63,9 +63,6 @@ export function MetadataDialog({
         <dl className="space-y-3 text-sm pt-2">
           <Row label="Tipo">{terms.label}</Row>
           <Row label="Formato">{TYPE_LABEL[sermon.type]}</Row>
-          <Row label="Status">
-            {statusLabelFor(sermon.content_type, sermon.status)}
-          </Row>
           <Row label="Modelo">
             <span className="inline-flex items-center gap-2">
               <span

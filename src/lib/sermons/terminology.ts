@@ -25,12 +25,6 @@ export interface ContentTerms {
   registerAction: string;
   /** Título do dialog em modo edição */
   editAction: string;
-  /** Status quando `pronto`: "Pregado" · "Apresentada" · "Ministrada" */
-  doneStatus: string;
-  /** Item de menu: "Marcar como pregado" · "Marcar como apresentada" · … */
-  markDoneAction: string;
-  /** Toast de confirmação do status */
-  markedDoneToast: string;
   /** Label de metadados: "Pregado em" · "Apresentada em" · "Ministrada em" */
   doneAtLabel: string;
   /** Linha de apoio da seção de histórico */
@@ -51,9 +45,6 @@ const TERMS: Record<ContentType, ContentTerms> = {
     eventPlural: "Pregações",
     registerAction: "Registrar pregação",
     editAction: "Editar pregação",
-    doneStatus: "Pregado",
-    markDoneAction: "Marcar como pregado",
-    markedDoneToast: "Marcado como pregado",
     doneAtLabel: "Pregado em",
     historyIntro:
       "Toda vez que pregar, registre como foi. Cria memória ministerial, e melhora a próxima vez.",
@@ -71,9 +62,6 @@ const TERMS: Record<ContentType, ContentTerms> = {
     eventPlural: "Palestras",
     registerAction: "Registrar palestra",
     editAction: "Editar palestra",
-    doneStatus: "Apresentada",
-    markDoneAction: "Marcar como apresentada",
-    markedDoneToast: "Marcada como apresentada",
     doneAtLabel: "Apresentada em",
     historyIntro:
       "Toda vez que palestrar, registre como foi. Cria memória do seu repertório, e melhora a próxima vez.",
@@ -91,9 +79,6 @@ const TERMS: Record<ContentType, ContentTerms> = {
     eventPlural: "Aulas",
     registerAction: "Registrar aula",
     editAction: "Editar aula",
-    doneStatus: "Ministrada",
-    markDoneAction: "Marcar como ministrada",
-    markedDoneToast: "Marcada como ministrada",
     doneAtLabel: "Ministrada em",
     historyIntro:
       "Toda vez que der a aula, registre como foi. Cria memória do seu ensino, e melhora a próxima turma.",
@@ -110,10 +95,3 @@ export function termsFor(contentType: ContentType | string | null | undefined): 
   return TERMS["sermão"];
 }
 
-/** Só o rótulo de status, usado em cards e listas onde não cabe o objeto inteiro. */
-export function statusLabelFor(
-  contentType: ContentType | string | null | undefined,
-  status: "rascunho" | "pronto"
-): string {
-  return status === "rascunho" ? "Em rascunho" : termsFor(contentType).doneStatus;
-}

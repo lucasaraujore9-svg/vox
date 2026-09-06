@@ -22,7 +22,7 @@ export async function listSermons(filters: SermonFilters = {}) {
   let query = supabase
     .from("sermons")
     .select(
-      "id, title, framework, type, content_type, bible_ref, bible_book, status, tags, word_count, preached_at, updated_at, created_at, series_id, archived_at"
+      "id, title, framework, type, content_type, bible_ref, bible_book, tags, word_count, preached_at, updated_at, created_at, series_id, archived_at"
     )
     .is("deleted_at", null);
 
@@ -94,17 +94,12 @@ export async function dashboardStats() {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const [{ count: total }, { count: drafts }, lastPreachedResult] =
+  const [{ count: total }, lastPreachedResult] =
     await Promise.all([
       supabase
         .from("sermons")
         .select("id", { count: "exact", head: true })
         .is("deleted_at", null),
-      supabase
-        .from("sermons")
-        .select("id", { count: "exact", head: true })
-        .is("deleted_at", null)
-        .eq("status", "rascunho"),
       supabase
         .from("sermons")
         .select("id, title, preached_at")
@@ -117,7 +112,6 @@ export async function dashboardStats() {
 
   return {
     total: total ?? 0,
-    drafts: drafts ?? 0,
     lastPreached: lastPreachedResult.data ?? null,
   };
 }

@@ -886,7 +886,6 @@ export const Constants = {
 
 export type ContentType = "sermão" | "palestra" | "aula"
 export type SermonType = "esboço" | "apresentação"
-export type SermonStatus = "rascunho" | "pronto"
 export type FrameworkId =
   | "expositivo"
   | "textual"
@@ -895,7 +894,6 @@ export type FrameworkId =
   | "topico"
   | "livre"
 export type SlidesSource = "upload" | "google_slides" | "manual"
-export type CourseStatus = "rascunho" | "pronto" | "publicado"
 export type StudyCategory =
   | "homilética"
   | "hermenêutica"

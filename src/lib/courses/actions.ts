@@ -12,7 +12,6 @@ const upsertSchema = z.object({
   ementa: z.string().trim().nullable().optional(),
   objectives: z.array(z.string().trim()).default([]),
   hours: z.number().min(0).max(9999).nullable().optional(),
-  status: z.enum(["rascunho", "pronto", "publicado"]).default("rascunho"),
   tags: z.array(z.string().trim()).default([]),
 });
 
@@ -41,7 +40,6 @@ export async function upsertCourseAction(
         ementa: parsed.data.ementa ?? null,
         objectives: parsed.data.objectives,
         hours: parsed.data.hours ?? null,
-        status: parsed.data.status,
         tags: parsed.data.tags,
       })
       .eq("id", parsed.data.id)
@@ -62,7 +60,6 @@ export async function upsertCourseAction(
       ementa: parsed.data.ementa ?? null,
       objectives: parsed.data.objectives,
       hours: parsed.data.hours ?? null,
-      status: parsed.data.status,
       tags: parsed.data.tags,
     })
     .select("id")

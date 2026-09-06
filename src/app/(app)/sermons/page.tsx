@@ -10,7 +10,7 @@ import type { MockSermon } from "@/lib/mocks/sermons";
 import type { FrameworkId } from "@/lib/mocks/frameworks";
 import { createClient } from "@/lib/supabase/server";
 import type { SeriesFlat } from "@/lib/series/tree";
-import type { ContentType, SermonStatus, SermonType } from "@/types/database";
+import type { ContentType, SermonType } from "@/types/database";
 
 export const metadata = { title: "Banco" };
 
@@ -57,7 +57,6 @@ async function loadSermons(
           content_type: s.content_type as ContentType,
           bible_ref: s.bible_ref ?? "",
           bible_book: s.bible_book ?? "",
-          status: s.status as SermonStatus,
           tags: s.tags ?? [],
           word_count: s.word_count ?? 0,
           preview: "",

@@ -22,9 +22,9 @@ import { listSermonVersions } from "@/lib/sermons/versions";
 import { listExegesesForSermon } from "@/lib/exegesis/queries";
 import { normalizeChapter } from "@/lib/exegesis/normalize";
 import { createClient } from "@/lib/supabase/server";
-import { statusLabelFor, termsFor } from "@/lib/sermons/terminology";
+import { termsFor } from "@/lib/sermons/terminology";
 import { VOX_FRAMEWORKS, type FrameworkId } from "@/lib/mocks/frameworks";
-import type { ContentType, SermonStatus, SermonType } from "@/types/database";
+import type { ContentType, SermonType } from "@/types/database";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -49,7 +49,6 @@ export default async function SermonEditorPage({ params }: PageProps) {
     content_type: row.content_type as ContentType,
     bible_ref: (row.bible_ref as string | null) ?? "",
     bible_book: (row.bible_book as string | null) ?? "",
-    status: row.status as SermonStatus,
     tags: (row.tags as string[] | null) ?? [],
     word_count: (row.word_count as number | null) ?? 0,
     preview: "",
@@ -147,9 +146,6 @@ export default async function SermonEditorPage({ params }: PageProps) {
             )}
             <Badge variant="outline" className="text-xs font-normal ml-1">
               {terms.label}
-            </Badge>
-            <Badge variant="secondary" className="text-xs font-normal">
-              {statusLabelFor(sermon.content_type, sermon.status)}
             </Badge>
             {isArchived ? (
               <Badge

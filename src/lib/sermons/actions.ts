@@ -12,7 +12,6 @@ import { emptyContentFor } from "@/lib/sermons/sessions";
 import type {
   ContentType,
   FrameworkId,
-  SermonStatus,
   SermonType,
 } from "@/types/database";
 
@@ -242,7 +241,6 @@ export async function duplicateSermonAction(id: string): Promise<CreateResult> {
       framework: source.framework,
       bible_ref: source.bible_ref,
       bible_book: source.bible_book,
-      status: "rascunho" as SermonStatus,
       series_id: source.series_id,
       tags: source.tags,
       content: source.content,
@@ -264,7 +262,6 @@ const updateMetaSchema = z.object({
   title: z.string().trim().min(1).max(240).optional(),
   bible_ref: z.string().trim().nullable().optional(),
   bible_book: z.string().trim().nullable().optional(),
-  status: z.enum(["rascunho", "pronto"]).optional(),
   tags: z.array(z.string().trim()).optional(),
   preached_at: z.string().nullable().optional(),
   series_id: z.string().uuid().nullable().optional(),
@@ -296,7 +293,3 @@ export async function updateSermonMetaAction(
   return { ok: true };
 }
 
-export async function publishSermonAction(id: string): Promise<void> {
-  await updateSermonMetaAction({ id, status: "pronto" });
-  redirect(`/sermons/${id}`);
-}

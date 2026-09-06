@@ -19,10 +19,6 @@ const CONTENT_TYPE_LABEL: Record<string, string> = {
   aula: "Aula",
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  rascunho: "Rascunho",
-  pronto: "Pronto",
-};
 
 function formatDate(iso: string): string {
   try {
@@ -116,7 +112,6 @@ export function AdminUserSermonsList({
                         : "var(--vox-prose)",
                   }}
                 >
-                  {STATUS_LABEL[s.status] ?? s.status}
                 </Badge>
               </td>
               <td className="px-5 py-3 vox-mono text-xs text-right text-vox-muted">
