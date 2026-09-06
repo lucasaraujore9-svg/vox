@@ -3,6 +3,8 @@
 // então esta página não envelhece sozinha.
 
 import { CopyBlock } from "@/components/settings/CopyBlock";
+import { ApiMarkdownDoc } from "@/components/settings/ApiMarkdownDoc";
+import { buildApiMarkdown } from "@/lib/api/markdown-doc";
 import {
   Card,
   CardContent,
@@ -31,6 +33,10 @@ const ERROS: Array<{ code: string; http: string; quando: string }> = [
   { code: "service_unavailable", http: "503", quando: "banco ou storage fora do ar" },
   { code: "internal_error", http: "500", quando: "bug do VOX; vale reportar" },
 ];
+
+const pareamento = (base: string) => `curl -X POST ${base}/api/v1/connect \\
+  -H "Content-Type: application/json" \\
+  -d '{"code":"VOX-7K3M-9QP2-4XTB","client_name":"Meu agente"}'`;
 
 const autenticacao = (base: string) => `curl -s ${base}/api/v1/me \\
   -H "Authorization: Bearer $VOX_API_KEY"`;
@@ -96,6 +102,23 @@ export default function ApiGuidePage() {
 
   return (
     <div className="space-y-10">
+      <ApiMarkdownDoc markdown={buildApiMarkdown(base)} />
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="vox-h2 text-xl">Conectar um agente</h2>
+          <p className="vox-body mt-2 max-w-2xl text-sm">
+            O caminho recomendado é o pareamento: em Chaves, gere um código{" "}
+            <code className="vox-mono">VOX-XXXX-XXXX-XXXX</code> e cole no agente.
+            Ele troca esse código pela própria chave, e o código morre no ato —
+            assim o segredo de longa duração nunca passa pela sua área de
+            transferência. A chave que ele recebe não expira: vale até você
+            revogar.
+          </p>
+        </div>
+        <CopyBlock code={pareamento(base)} label="Comando" />
+      </section>
+
       <section className="space-y-4">
         <div>
           <h2 className="vox-h2 text-xl">Autenticação</h2>

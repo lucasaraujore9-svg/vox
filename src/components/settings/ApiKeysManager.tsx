@@ -4,6 +4,7 @@
 // logo depois de gerada — daí o bloco de destaque com o aviso e o copiar.
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,17 +57,18 @@ function stateOf(key: ApiKeySummary): KeyState {
 }
 
 export function ApiKeysManager({ initialKeys }: { initialKeys: ApiKeySummary[] }) {
-  const [keys, setKeys] = useState(initialKeys);
+  // A lista é do servidor, não copiada para estado local: o pareamento cria
+  // chave por fora desta tela (o agente resgata o código), então duplicar aqui
+  // significaria mostrar uma lista desatualizada. Cada ação revalida e pede
+  // refresh; o server component devolve a verdade.
+  const keys = initialKeys;
+  const router = useRouter();
   const [name, setName] = useState("");
   const [validity, setValidity] = useState("0");
   const [created, setCreated] = useState<{ prefix: string; plaintext: string } | null>(
     null
   );
   const [pending, startTransition] = useTransition();
-
-  function refresh(mutate: (previous: ApiKeySummary[]) => ApiKeySummary[]) {
-    setKeys((previous) => mutate(previous));
-  }
 
   function onCreate(event: React.FormEvent) {
     event.preventDefault();
@@ -80,23 +82,8 @@ export function ApiKeysManager({ initialKeys }: { initialKeys: ApiKeySummary[] }
         return;
       }
       setCreated({ prefix: result.prefix, plaintext: result.plaintext });
-      refresh((previous) => [
-        {
-          id: result.id,
-          name,
-          prefix: result.prefix,
-          scopes: ["read", "write"],
-          created_at: new Date().toISOString(),
-          last_used_at: null,
-          expires_at:
-            Number(validity) > 0
-              ? new Date(Date.now() + Number(validity) * 86_400_000).toISOString()
-              : null,
-          revoked_at: null,
-        },
-        ...previous,
-      ]);
       setName("");
+      router.refresh();
       toast.success("Chave criada. Copie agora, ela não aparece de novo.");
     });
   }
@@ -108,11 +95,7 @@ export function ApiKeysManager({ initialKeys }: { initialKeys: ApiKeySummary[] }
         toast.error(result.error ?? "Não consegui revogar");
         return;
       }
-      refresh((previous) =>
-        previous.map((k) =>
-          k.id === id ? { ...k, revoked_at: new Date().toISOString() } : k
-        )
-      );
+      router.refresh();
       toast.success("Chave revogada");
     });
   }
@@ -124,7 +107,7 @@ export function ApiKeysManager({ initialKeys }: { initialKeys: ApiKeySummary[] }
         toast.error(result.error ?? "Não consegui remover");
         return;
       }
-      refresh((previous) => previous.filter((k) => k.id !== id));
+      router.refresh();
       toast.success("Chave removida");
     });
   }

@@ -8,19 +8,51 @@ a chave de API, não o cookie de sessão.
 
 ---
 
+## Conectar um agente
+
+O caminho recomendado é o **pareamento por código**, o mesmo padrão de quem
+conecta uma TV a uma conta.
+
+1. O dono gera um código em **Configurações → API** (`/settings/api`). Ele tem o
+   formato `VOX-XXXX-XXXX-XXXX`, vale **10 minutos** e serve **uma vez só**.
+2. O agente troca o código pela chave:
+
+```bash
+curl -X POST https://SEU_DOMINIO/api/v1/connect \
+  -H "Content-Type: application/json" \
+  -d '{"code":"VOX-7K3M-9QP2-4XTB","client_name":"OpenClaw do estúdio"}'
+```
+
+3. A resposta traz `data.api_key`. **Guarde no ato: ela não é exibida de novo**,
+   nem pela rota nem pela tela.
+
+A chave recebida **não expira**. A conexão vale para sempre, até alguém revogá-la
+em Configurações → API — não há renovação, refresh token nem reconexão
+periódica. Perdeu a chave, não há recuperação: peça um código novo.
+
+Por que assim: a chave é uma credencial de longa duração. Copiá-la da tela faz
+o segredo passar pela área de transferência, por um arquivo de config e pelo
+histórico do terminal. O código de pareamento é descartável — depois de
+resgatado, não vale nada.
+
+Também é possível gerar a chave direto na tela e colá-la no agente, quando o
+pareamento não for prático.
+
 ## Autenticação
 
-Gere a chave em **Configurações → Conta → Chaves de API** (`/settings/api`). Ela
-aparece **uma única vez**; o banco guarda só o SHA-256 — e nem o dono da conta
-consegue lê-lo de volta: o `key_hash` não tem SELECT para `authenticated`.
-
-Dentro do app, a mesma referência está em três telas: `/settings/api` (chaves),
-`/settings/api/rotas` (todas as operações, com o comando pronto e chamada das
-rotas de leitura) e `/settings/api/guia` (autenticação, blocos, slides, limites).
+Toda requisição, menos `POST /api/v1/connect`, leva a chave no cabeçalho:
 
 ```
 Authorization: Bearer vox_sk_a1b2c3d4…
 ```
+
+O banco guarda só o SHA-256 da chave — nem o dono da conta consegue lê-la de
+volta: o `key_hash` não tem SELECT para `authenticated`.
+
+Dentro do app, a mesma referência está em três telas: `/settings/api` (chaves e
+pareamento), `/settings/api/rotas` (todas as operações, com comando pronto) e
+`/settings/api/guia` (que traz, no topo, **a documentação inteira em Markdown
+para copiar e colar no prompt do agente**).
 
 `X-API-Key: vox_sk_…` também funciona, para clientes que não deixam mexer no
 header de autorização.
@@ -132,6 +164,12 @@ escolhido — igual a criar pela tela.
 ---
 
 ## Rotas
+
+### Conexão
+
+| Método | Rota | O que faz |
+|---|---|---|
+| `POST` | `/api/v1/connect` | troca o código de pareamento por uma chave permanente (única rota sem `Authorization`) |
 
 ### Identidade
 
@@ -302,6 +340,9 @@ chamada são desfeitos.
 | Arquivo via Storage (`upload-url`) | 50 MB |
 | Corpo JSON direto na função | ~4,5 MB (limite da Vercel) |
 | Chaves ativas por conta | 10 |
+| Validade do código de pareamento | 10 minutos, uso único |
+| Validade da chave | não expira; só revogação |
+| Resgates de código por minuto, por IP | 10 |
 | Requisições por minuto | 60 (12 nas rotas de conversão) |
 
 **URL remota:** só `https`, e o endereço precisa ser público. Localhost, rede
@@ -312,12 +353,13 @@ privada e o metadata da cloud (169.254.169.254) são recusados com
 
 ## Fluxo sugerido para o agente
 
-1. `GET /api/v1/me` — a chave está viva?
-2. `GET /api/v1/meta` — vocabulário atual dos campos.
-3. `POST /api/v1/sermons` com `sessions` — cria o esboço.
-4. `POST /api/v1/sermons/{id}/slides` — anexa a apresentação, se houver.
-5. `GET /api/v1/sermons/{id}?include=slides` — confere o que ficou gravado.
-6. `PATCH` para corrigir, `DELETE` para desfazer.
+1. `POST /api/v1/connect` uma única vez, com o código do dono — guarde a chave
+2. `GET /api/v1/me` — a chave está viva?
+3. `GET /api/v1/meta` — vocabulário atual dos campos.
+4. `POST /api/v1/sermons` com `sessions` — cria o esboço.
+5. `POST /api/v1/sermons/{id}/slides` — anexa a apresentação, se houver.
+6. `GET /api/v1/sermons/{id}?include=slides` — confere o que ficou gravado.
+7. `PATCH` para corrigir, `DELETE` para desfazer.
 
 Precisa criar tudo de uma vez? `POST /api/v1/sermons` aceita `slides` e `course`
 no mesmo corpo; se a conversão dos slides falhar, o conteúdo não é criado.

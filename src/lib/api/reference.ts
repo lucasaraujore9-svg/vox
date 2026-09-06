@@ -6,9 +6,10 @@
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
-export type ApiGroup = "Identidade" | "Conteúdo" | "Slides" | "Cursos";
+export type ApiGroup = "Conexão" | "Identidade" | "Conteúdo" | "Slides" | "Cursos";
 
 export const API_GROUPS: readonly ApiGroup[] = [
+  "Conexão",
   "Identidade",
   "Conteúdo",
   "Slides",
@@ -27,7 +28,8 @@ export interface ApiEndpoint {
   group: ApiGroup;
   method: HttpMethod;
   path: string;
-  scope: "read" | "write";
+  /** "sem chave": rota pública, autenticada pelo próprio código de pareamento. */
+  scope: "read" | "write" | "sem chave";
   summary: string;
   description: string;
   /** Rate limit reduzido: converte imagem ou cria em cascata. */
@@ -73,6 +75,40 @@ const SESSIONS_EXAMPLE = [
 ];
 
 export const API_ENDPOINTS: readonly ApiEndpoint[] = [
+  // --- Conexão ------------------------------------------------------------
+  {
+    id: "connect",
+    group: "Conexão",
+    method: "POST",
+    path: "/api/v1/connect",
+    scope: "sem chave",
+    summary: "Troca o código de pareamento pela chave",
+    description:
+      "Única rota que não pede Authorization: quem autentica é o próprio código, gerado pelo dono da conta em Configurações → API. O código vale 10 minutos e serve uma vez só; a chave devolvida NÃO expira — vale até ser revogada. Guarde-a no ato: ela não é mostrada de novo em lugar nenhum.",
+    body: {
+      description:
+        "O código como aparece na tela (hífens e caixa são indiferentes). `client_name` vira o nome da conexão na lista do dono.",
+      example: { code: "VOX-7K3M-9QP2-4XTB", client_name: "OpenClaw do estúdio" },
+    },
+    response: {
+      status: 201,
+      example: {
+        ok: true,
+        data: {
+          api_key: "vox_sk_5y94st5c…",
+          key: { id: "2fa98383…", name: "OpenClaw do estúdio", scopes: ["read", "write"], expires_at: null },
+          user: { id: "a9fff665…", name: "Lucas Araujo", plan: "concilio" },
+          next_step: "Use a chave em `Authorization: Bearer <api_key>` e confirme com GET /api/v1/me",
+        },
+      },
+    },
+    notes: [
+      "Código inválido, expirado ou já usado devolvem a mesma mensagem, de propósito.",
+      "Dois agentes resgatando o mesmo código ao mesmo tempo: só o primeiro leva a chave.",
+      "Teto de 10 tentativas por minuto por IP.",
+    ],
+  },
+
   // --- Identidade ---------------------------------------------------------
   {
     id: "get-me",

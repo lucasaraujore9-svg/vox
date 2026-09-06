@@ -63,6 +63,57 @@ export type Database = {
           },
         ]
       }
+      api_connect_codes: {
+        Row: {
+          api_key_id: string | null
+          code_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          label: string
+          prefix: string
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          api_key_id?: string | null
+          code_hash: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          label?: string
+          prefix: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          api_key_id?: string | null
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          label?: string
+          prefix?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_connect_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "api_connect_codes_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       block_color_preferences: {
         Row: {
           block_type: string

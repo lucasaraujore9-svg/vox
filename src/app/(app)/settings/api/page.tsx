@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ApiKeysManager } from "@/components/settings/ApiKeysManager";
+import { ApiPairing } from "@/components/settings/ApiPairing";
 import { CopyBlock } from "@/components/settings/CopyBlock";
 import { listApiKeys } from "@/lib/api-keys/queries";
 import { appBaseUrl } from "@/lib/api/base-url";
@@ -26,11 +27,14 @@ export default async function ApiKeysPage() {
       <div>
         <h2 className="vox-h2 text-xl">Chaves</h2>
         <p className="vox-body mt-2 max-w-2xl text-sm">
-          Cada chave vale pela sua conta e escreve no seu acervo. Guarde no cofre
-          de segredos do agente, nunca no código, e revogue assim que uma parar
-          de ser usada.
+          Cada chave vale pela sua conta e escreve no seu acervo, e não expira:
+          vale até ser revogada. Para conectar um agente, prefira o código de
+          pareamento — assim a chave nasce direto do lado dele, sem passar pela
+          sua área de transferência.
         </p>
       </div>
+
+      <ApiPairing endpoint={appBaseUrl()} />
 
       <ApiKeysManager initialKeys={keys} />
 

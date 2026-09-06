@@ -31,7 +31,13 @@ function collectRoutes(dir: string): Array<{ path: string; method: HttpMethod }>
     if (entry !== "route.ts") continue;
     const source = readFileSync(full, "utf8");
     for (const method of METHODS) {
-      if (new RegExp(`export const ${method}\\b`).test(source)) {
+      // Duas formas convivem: `export const GET = withApi(...)` nas rotas com
+      // chave e `export async function POST(...)` no pareamento, que autentica
+      // pelo código e por isso não passa pelo withApi.
+      const exported = new RegExp(
+        `export\\s+(?:const\\s+${method}\\b|(?:async\\s+)?function\\s+${method}\\b)`
+      );
+      if (exported.test(source)) {
         found.push({ path: toApiPath(dir), method });
       }
     }
@@ -69,6 +75,12 @@ test("catálogo sem id repetido e sempre sob /api/v1", () => {
 
 test("escopo bate com o método: GET lê, o resto escreve", () => {
   for (const endpoint of API_ENDPOINTS) {
+    // O pareamento é a única rota sem chave: quem autentica é o código.
+    if (endpoint.scope === "sem chave") {
+      assert.equal(endpoint.path, "/api/v1/connect");
+      assert.equal(endpoint.method, "POST");
+      continue;
+    }
     assert.equal(
       endpoint.scope,
       endpoint.method === "GET" ? "read" : "write",
