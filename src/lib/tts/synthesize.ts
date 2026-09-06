@@ -6,8 +6,7 @@
 // Medições (CPU da Vercel, dtype q8): ~0,43s de CPU por segundo de áudio.
 // Um módulo típico da exegese (~260 palavras) dá ~1,7 min de áudio ≈ 43s.
 
-import { KokoroTTS } from "kokoro-js";
-import { env as transformersEnv } from "@huggingface/transformers";
+import type { KokoroTTS } from "kokoro-js";
 import { Mp3Encoder } from "@breezystack/lamejs";
 import { chunkForSynthesis } from "./chunk";
 import { phonemize } from "./phonemize";
@@ -38,16 +37,26 @@ type GenerateFromIds = (
  */
 let modeloEmCache: Promise<KokoroTTS> | null = null;
 
-function carregarModelo(): Promise<KokoroTTS> {
+async function carregarModeloUmaVez(): Promise<KokoroTTS> {
+  // Import dinâmico de propósito: o kokoro-js puxa o binding nativo do
+  // onnxruntime, e um import estático faria o `next build` tentar dlopen na
+  // máquina de build — que foi exatamente como esta rota quebrou na primeira
+  // tentativa de deploy.
+  const [{ KokoroTTS: Kokoro }, { env }] = await Promise.all([
+    import("kokoro-js"),
+    import("@huggingface/transformers"),
+  ]);
+
   // O transformers.js grava o modelo baixado dentro de node_modules por
   // padrão — que é somente leitura na Vercel. Sem /tmp, o download falha e a
-  // síntese morre em produção (funcionando normalmente em dev, o pior caso).
-  transformersEnv.cacheDir = "/tmp/vox-transformers-cache";
+  // síntese morre só em produção, o pior caso possível.
+  env.cacheDir = "/tmp/vox-transformers-cache";
 
-  modeloEmCache ??= KokoroTTS.from_pretrained(MODEL_ID, {
-    dtype: "q8",
-    device: "cpu",
-  });
+  return Kokoro.from_pretrained(MODEL_ID, { dtype: "q8", device: "cpu" });
+}
+
+function carregarModelo(): Promise<KokoroTTS> {
+  modeloEmCache ??= carregarModeloUmaVez();
   return modeloEmCache;
 }
 

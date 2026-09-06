@@ -13,7 +13,7 @@
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
     "@hookform/resolvers": "^5.2.2",
-    "@huggingface/transformers": "^4.2.0",
+    "@huggingface/transformers": "^3.8.1",
     "@napi-rs/canvas": "^1.0.0",
     "@serwist/next": "^9.5.11",
     "@supabase/ssr": "^0.10.3",
