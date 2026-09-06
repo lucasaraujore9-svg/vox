@@ -50,13 +50,19 @@ export const MODULE_TITLES: Record<AudioKey, string> = {
   estudo: "Estudo geral",
 };
 
-/** Junta partes não vazias com ponto final, pro TTS respirar entre elas. */
+/**
+ * Junta partes não vazias, cada uma terminada em ponto.
+ *
+ * A linha em branco entre elas não é cosmética: chunkForSynthesis a lê como
+ * fronteira de TÓPICO e insere uma pausa longa ali. Sem isso o TTS emenda
+ * "Delimitação" com "Crítica textual" sem respiro nenhum.
+ */
 function frases(...partes: Array<string | null | undefined>): string {
   return partes
     .map((p) => p?.trim())
     .filter((p): p is string => Boolean(p))
     .map((p) => (/[.!?]$/.test(p) ? p : `${p}.`))
-    .join(" ");
+    .join("\n\n");
 }
 
 /**
@@ -109,7 +115,7 @@ export function moduleNarrationText(
             `Nuance. ${t.nuance}`
           )
         )
-        .join(" ");
+        .join("\n\n");
     }
     case "sintese": {
       const s = content.sintese;
@@ -123,7 +129,7 @@ export function moduleNarrationText(
     case "principios_atemporais": {
       const ps = content.principios_atemporais;
       if (!ps || ps.length === 0) return null;
-      return ps.map((p, i) => frases(`Princípio ${i + 1}. ${p}`)).join(" ");
+      return ps.map((p, i) => frases(`Princípio ${i + 1}. ${p}`)).join("\n\n");
     }
     case "aplicacao": {
       const a = content.aplicacao;

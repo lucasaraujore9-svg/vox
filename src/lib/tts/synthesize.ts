@@ -24,7 +24,21 @@ const MP3_KBPS = 48;
  */
 export const VOZES_PT_BR = ["pf_dora", "pm_alex", "pm_santa"] as const;
 export type VozPtBr = (typeof VOZES_PT_BR)[number];
-export const VOZ_PADRAO: VozPtBr = "pf_dora";
+export const VOZ_PADRAO: VozPtBr = "pm_santa";
+
+/** Ritmo da leitura. 1.0 soa arrastado num estudo longo; 1.2 fica natural. */
+export const VELOCIDADE_PADRAO = 1.2;
+
+/**
+ * Identifica a combinação (voz + prosódia) que gerou um arquivo.
+ *
+ * O áudio é cache global e permanente: sem isto, mudar a voz ou o tratamento
+ * de pausas deixaria todo mundo ouvindo a versão antiga pra sempre. Bump
+ * obrigatório sempre que a saída sonora mudar.
+ *
+ * v2 = pontuação reinjetada nos fonemas + silêncio entre frases e tópicos.
+ */
+export const RECEITA_TTS = `v2-${VOZ_PADRAO}-${VELOCIDADE_PADRAO}x`;
 
 type GenerateFromIds = (
   inputIds: ReturnType<KokoroTTS["tokenizer"]>["input_ids"],
@@ -71,6 +85,37 @@ function carregarModelo(): Promise<KokoroTTS> {
   return modeloEmCache;
 }
 
+/**
+ * Fonemiza preservando a pontuação.
+ *
+ * O espeak descarta pontos e vírgulas — a saída de `--ipa=3` é idêntica com e
+ * sem eles. Mas o vocabulário do Kokoro TEM esses símbolos e os transforma em
+ * respiro. Então fonemizamos frase a frase e recolocamos a pontuação original
+ * no fim de cada uma, devolvendo ao modelo a prosódia que o espeak jogou fora.
+ */
+async function fonemizarComProsodia(texto: string): Promise<string> {
+  const sentencas = texto.match(/[^.!?;:]+[.!?;:]?/g) ?? [texto];
+  const partes: string[] = [];
+
+  for (const sentenca of sentencas) {
+    const limpa = sentenca.trim();
+    if (!limpa) continue;
+    const pontuacao = limpa.match(/[.!?;:]$/)?.[0] ?? ".";
+    const corpo = limpa.replace(/[.!?;:]+$/, "").trim();
+    if (!corpo) continue;
+    const ipa = await phonemize(corpo);
+    if (ipa) partes.push(`${ipa}${pontuacao}`);
+  }
+
+  // Sem nenhuma frase utilizável, cai no texto inteiro pra não sintetizar vazio.
+  return partes.length > 0 ? partes.join(" ") : await phonemize(texto);
+}
+
+/** Silêncio digital, usado como respiro entre frases e tópicos. */
+function silencio(ms: number): Float32Array {
+  return new Float32Array(Math.round((ms / 1000) * SAMPLE_RATE));
+}
+
 export interface AudioSintetizado {
   mp3: Buffer;
   duracaoMs: number;
@@ -98,10 +143,14 @@ export async function sintetizar(
   let indice = 0;
   for (const bloco of blocos) {
     indice += 1;
-    const ipa = await phonemize(bloco);
+    const ipa = await fonemizarComProsodia(bloco.texto);
     const { input_ids } = tts.tokenizer(ipa, { truncation: true });
-    const resultado = await generateFromIds(input_ids, { voice: voz, speed: 1 });
+    const resultado = await generateFromIds(input_ids, {
+      voice: voz,
+      speed: VELOCIDADE_PADRAO,
+    });
     partes.push(resultado.audio);
+    if (bloco.pausaMs > 0) partes.push(silencio(bloco.pausaMs));
     console.log(`[tts] bloco ${indice}/${blocos.length} · rss=${memoriaMb()}MB`);
   }
 

@@ -279,6 +279,7 @@ export type Database = {
           generated_by: string | null
           id: string
           module_key: string
+          recipe: string
           storage_path: string
           voice: string
         }
@@ -290,6 +291,7 @@ export type Database = {
           generated_by?: string | null
           id?: string
           module_key: string
+          recipe?: string
           storage_path: string
           voice?: string
         }
@@ -301,6 +303,7 @@ export type Database = {
           generated_by?: string | null
           id?: string
           module_key?: string
+          recipe?: string
           storage_path?: string
           voice?: string
         }

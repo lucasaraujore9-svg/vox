@@ -14,7 +14,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import type { ExegesisContent } from "@/lib/ai/prompts/exegesis";
 import type { ExegesisStudy } from "@/lib/ai/prompts/study";
 import { isAudioKey, narrationTextFor, MODULE_TITLES } from "@/lib/exegesis/modules";
-import { sintetizar, VOZ_PADRAO } from "@/lib/tts/synthesize";
+import { sintetizar, VOZ_PADRAO, RECEITA_TTS } from "@/lib/tts/synthesize";
 
 export const runtime = "nodejs";
 // O estudo geral chega a ~12 min de áudio ≈ 5 min de CPU. O teto do plano Pro
@@ -55,11 +55,14 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
   const { data: audio } = await supabase
     .from("exegesis_audios")
-    .select("storage_path, duration_ms")
+    .select("storage_path, duration_ms, recipe")
     .eq("exegesis_id", id)
     .eq("module_key", parsed.data.module)
+    .eq("recipe", RECEITA_TTS)
     .maybeSingle();
 
+  // Gerado por uma receita antiga (outra voz, outra prosódia) conta como
+  // ausente: o cliente cai no POST e o arquivo é refeito.
   if (!audio) return NextResponse.json({ exists: false });
 
   const url = await urlAssinada(audio.storage_path);
@@ -94,6 +97,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     .select("storage_path, duration_ms")
     .eq("exegesis_id", id)
     .eq("module_key", moduleKey)
+    .eq("recipe", RECEITA_TTS)
     .maybeSingle();
   if (existente) {
     const url = await urlAssinada(existente.storage_path);
@@ -162,6 +166,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       module_key: moduleKey,
       storage_path: storagePath,
       voice: VOZ_PADRAO,
+      recipe: RECEITA_TTS,
       duration_ms: duracaoMs,
       bytes: mp3.byteLength,
       generated_by: user.id,
