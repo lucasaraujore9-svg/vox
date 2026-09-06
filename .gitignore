@@ -47,3 +47,6 @@ next-env.d.ts
 
 # Deploy notes locais (memória de configuração, não versionar)
 DEPLOY_NOTES.md
+
+# CLI do Supabase
+supabase/.temp/

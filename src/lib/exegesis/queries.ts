@@ -7,6 +7,7 @@ import type {
   ExegesisContent,
   GroupKey,
 } from "@/lib/ai/prompts/exegesis";
+import type { ExegesisStudy } from "@/lib/ai/prompts/study";
 
 export interface ExegesisSummary {
   id: string;
@@ -15,6 +16,8 @@ export interface ExegesisSummary {
   chapter: number;
   canonical: string;
   content: ExegesisContent;
+  /** Null nas exegeses geradas antes da migration 033, ou se a 6ª chamada falhou. */
+  study: ExegesisStudy | null;
   generation_status: "partial" | "complete" | "failed";
   failed_groups: GroupKey[];
 }
@@ -28,6 +31,7 @@ interface JoinRow {
     book_name: string;
     chapter: number;
     content: unknown;
+    study: unknown;
     generation_status: "partial" | "complete" | "failed";
     failed_groups: string[];
   } | null;
@@ -46,7 +50,7 @@ export async function listExegesesForSermon(
   const { data } = await supabase
     .from("sermon_exegeses")
     .select(
-      "created_at, exegesis_id, chapter_exegeses (id, book_abbrev, book_name, chapter, content, generation_status, failed_groups)"
+      "created_at, exegesis_id, chapter_exegeses (id, book_abbrev, book_name, chapter, content, study, generation_status, failed_groups)"
     )
     .eq("sermon_id", sermonId)
     .eq("user_id", user.id)
@@ -65,6 +69,7 @@ export async function listExegesesForSermon(
       chapter: r.chapter_exegeses.chapter,
       canonical: `${r.chapter_exegeses.book_name} ${r.chapter_exegeses.chapter}`,
       content: r.chapter_exegeses.content as ExegesisContent,
+      study: (r.chapter_exegeses.study ?? null) as ExegesisStudy | null,
       generation_status: r.chapter_exegeses.generation_status,
       failed_groups: (r.chapter_exegeses.failed_groups ?? []) as GroupKey[],
     }));

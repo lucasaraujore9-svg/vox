@@ -6,15 +6,26 @@ import type {
   ExegesisContent,
   LexicalEntry,
 } from "@/lib/ai/prompts/exegesis";
+import {
+  moduleNarrationText,
+  type ModuleKey,
+} from "@/lib/exegesis/modules";
+import { ExegesisAudio } from "./ExegesisAudio";
 
 interface Props {
   content: ExegesisContent;
+  /** Sem id não há como pedir áudio; a seção some o botão nesse caso. */
+  exegesisId?: string;
 }
 
-export function ExegesisStructured({ content }: Props) {
+export function ExegesisStructured({ content, exegesisId }: Props) {
   return (
     <div className="space-y-3">
-      <Section title="1. Perícope" eyebrow="Análise preliminar" open>
+      <Section title="1. Perícope" eyebrow="Análise preliminar" open
+        moduleKey="pericope"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.pericope ? (
           <>
             <Field label="Delimitação">
@@ -35,7 +46,11 @@ export function ExegesisStructured({ content }: Props) {
         )}
       </Section>
 
-      <Section title="2. Contexto" eyebrow="Background">
+      <Section title="2. Contexto" eyebrow="Background"
+        moduleKey="contexto"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.contexto ? (
           <>
             <Field label="Histórico">{content.contexto.historico}</Field>
@@ -50,7 +65,11 @@ export function ExegesisStructured({ content }: Props) {
         )}
       </Section>
 
-      <Section title="3. Gênero literário" eyebrow="Hermenêutica do gênero">
+      <Section title="3. Gênero literário" eyebrow="Hermenêutica do gênero"
+        moduleKey="genero"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.genero ? (
           <>
             <Field label="Tipo">{content.genero.tipo}</Field>
@@ -63,7 +82,11 @@ export function ExegesisStructured({ content }: Props) {
         )}
       </Section>
 
-      <Section title="4. Estrutura literária" eyebrow="Análise formal">
+      <Section title="4. Estrutura literária" eyebrow="Análise formal"
+        moduleKey="literario_estrutural"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.literario_estrutural ? (
           <Paragraph>{content.literario_estrutural}</Paragraph>
         ) : (
@@ -71,7 +94,11 @@ export function ExegesisStructured({ content }: Props) {
         )}
       </Section>
 
-      <Section title="5. Análise gramatical e sintática" eyebrow="Originais">
+      <Section title="5. Análise gramatical e sintática" eyebrow="Originais"
+        moduleKey="gramatical_sintatico"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.gramatical_sintatico ? (
           <Paragraph>{content.gramatical_sintatico}</Paragraph>
         ) : (
@@ -79,7 +106,11 @@ export function ExegesisStructured({ content }: Props) {
         )}
       </Section>
 
-      <Section title="6. Análise lexical" eyebrow="Termos-chave">
+      <Section title="6. Análise lexical" eyebrow="Termos-chave"
+        moduleKey="lexical"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.lexical && content.lexical.length > 0 ? (
           <ul className="space-y-3 mt-2">
             {content.lexical.map((term, i) => (
@@ -91,7 +122,11 @@ export function ExegesisStructured({ content }: Props) {
         )}
       </Section>
 
-      <Section title="7. Histórico-cultural" eyebrow="Background expandido">
+      <Section title="7. Histórico-cultural" eyebrow="Background expandido"
+        moduleKey="historico_cultural"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.historico_cultural ? (
           <Paragraph>{content.historico_cultural}</Paragraph>
         ) : (
@@ -99,7 +134,11 @@ export function ExegesisStructured({ content }: Props) {
         )}
       </Section>
 
-      <Section title="8. Intertextualidade" eyebrow="Citações, alusões, ecos">
+      <Section title="8. Intertextualidade" eyebrow="Citações, alusões, ecos"
+        moduleKey="intertextualidade"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.intertextualidade ? (
           <Paragraph>{content.intertextualidade}</Paragraph>
         ) : (
@@ -107,7 +146,11 @@ export function ExegesisStructured({ content }: Props) {
         )}
       </Section>
 
-      <Section title="9. Teologia" eyebrow="Argumento teológico">
+      <Section title="9. Teologia" eyebrow="Argumento teológico"
+        moduleKey="teologico"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.teologico ? (
           <Paragraph>{content.teologico}</Paragraph>
         ) : (
@@ -118,6 +161,10 @@ export function ExegesisStructured({ content }: Props) {
       <Section
         title="10. História da interpretação"
         eyebrow="Pais, Reforma, contemporâneos"
+      
+        moduleKey="historia_interpretacao"
+        content={content}
+        exegesisId={exegesisId}
       >
         {content.historia_interpretacao ? (
           <Paragraph>{content.historia_interpretacao}</Paragraph>
@@ -126,7 +173,11 @@ export function ExegesisStructured({ content }: Props) {
         )}
       </Section>
 
-      <Section title="11. Síntese exegética" eyebrow="Big Idea" open>
+      <Section title="11. Síntese exegética" eyebrow="Big Idea" open
+        moduleKey="sintese"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.sintese ? (
           <>
             <Field label="Assunto">{content.sintese.assunto}</Field>
@@ -157,7 +208,11 @@ export function ExegesisStructured({ content }: Props) {
         )}
       </Section>
 
-      <Section title="12. Princípios atemporais" eyebrow="Transculturais">
+      <Section title="12. Princípios atemporais" eyebrow="Transculturais"
+        moduleKey="principios_atemporais"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.principios_atemporais &&
         content.principios_atemporais.length > 0 ? (
           <ul className="space-y-2 list-disc pl-5 marker:text-vox-muted">
@@ -175,7 +230,11 @@ export function ExegesisStructured({ content }: Props) {
         )}
       </Section>
 
-      <Section title="13. Aplicação" eyebrow="Do então para o agora">
+      <Section title="13. Aplicação" eyebrow="Do então para o agora"
+        moduleKey="aplicacao"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.aplicacao ? (
           <>
             <Field label="Individual">{content.aplicacao.individual}</Field>
@@ -187,7 +246,11 @@ export function ExegesisStructured({ content }: Props) {
         )}
       </Section>
 
-      <Section title="14. Metadados" eyebrow="Aparato crítico">
+      <Section title="14. Metadados" eyebrow="Aparato crítico"
+        moduleKey="metadados"
+        content={content}
+        exegesisId={exegesisId}
+      >
         {content.metadados ? (
           <>
             <Field label="Escola interpretativa">
@@ -245,12 +308,23 @@ function Section({
   eyebrow,
   open,
   children,
+  moduleKey,
+  content,
+  exegesisId,
 }: {
   title: string;
   eyebrow: string;
   open?: boolean;
   children: React.ReactNode;
+  moduleKey?: ModuleKey;
+  content?: ExegesisContent;
+  exegesisId?: string;
 }) {
+  // Só oferece áudio do que existe: pedir TTS de uma seção que falhou na
+  // geração devolveria 409 e o pastor levaria um erro sem motivo.
+  const temAudio = Boolean(
+    exegesisId && moduleKey && content && moduleNarrationText(content, moduleKey)
+  );
   return (
     <details
       className="group rounded-lg"
@@ -283,7 +357,16 @@ function Section({
           +
         </span>
       </summary>
-      <div className="px-4 pb-4 pt-1">{children}</div>
+      <div className="px-4 pb-4 pt-1">
+        {temAudio && exegesisId && moduleKey ? (
+          <ExegesisAudio
+            exegesisId={exegesisId}
+            moduleKey={moduleKey}
+            titulo={title}
+          />
+        ) : null}
+        {children}
+      </div>
     </details>
   );
 }

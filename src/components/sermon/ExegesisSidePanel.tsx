@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { ExegesisStructured } from "@/components/sermon/ExegesisStructured";
+import { ExegesisStudyGeneral } from "@/components/sermon/ExegesisStudyGeneral";
 import {
   createExegesisAction,
   retryFailedGroupsAction,
@@ -39,6 +40,7 @@ import type {
   ExegesisContent,
   GroupKey,
 } from "@/lib/ai/prompts/exegesis";
+import type { ExegesisStudy } from "@/lib/ai/prompts/study";
 
 export interface ExegesisListItem {
   id: string;
@@ -47,6 +49,8 @@ export interface ExegesisListItem {
   chapter: number;
   canonical: string;
   content: ExegesisContent;
+  /** Null nas exegeses anteriores à migration 033 ou se a 6ª chamada falhou. */
+  study: ExegesisStudy | null;
   generation_status: "partial" | "complete" | "failed";
   failed_groups: GroupKey[];
 }
@@ -388,7 +392,16 @@ export function ExegesisSidePanel({
                             </button>
                           </div>
                         ) : null}
-                        <ExegesisStructured content={ex.content} />
+                        <div className="mb-3">
+                          <ExegesisStudyGeneral
+                            exegesisId={ex.id}
+                            study={ex.study}
+                          />
+                        </div>
+                        <ExegesisStructured
+                          content={ex.content}
+                          exegesisId={ex.id}
+                        />
                         <div className="flex justify-end mt-4">
                           <button
                             type="button"

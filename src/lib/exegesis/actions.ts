@@ -1,6 +1,6 @@
 "use server";
 
-// Pipeline de exegese em 5 chamadas paralelas + pré-injeção de texto.
+// Pipeline de exegese em 5 chamadas paralelas + estudo geral + pré-injeção.
 //
 // 1. Normaliza passage → book + chapter
 // 2. Cache global lookup (chapter_exegeses): se existe, vincula e retorna
@@ -10,7 +10,9 @@
 //    em paralelo, cada uma com schema JSON estrito próprio
 // 6. Compõe o resultado: se TODAS sucesso → status='complete'; se SOME
 //    falhou → 'partial' com failed_groups; se TODAS falharam → 'failed'
-// 7. Grava em chapter_exegeses e vincula em sermon_exegeses
+// 7. Com o conteúdo pronto, uma 6ª chamada sintetiza o ESTUDO GERAL em prosa
+//    (lê só o que os grupos produziram, não o capítulo — ver prompts/study.ts)
+// 8. Grava em chapter_exegeses e vincula em sermon_exegeses
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -45,6 +47,12 @@ import {
   type GroupDOutput,
   type GroupEOutput,
 } from "@/lib/ai/prompts/exegesis";
+import {
+  STUDY_SYSTEM,
+  STUDY_SCHEMA,
+  buildStudyInput,
+  type ExegesisStudy,
+} from "@/lib/ai/prompts/study";
 import { normalizeChapter } from "@/lib/exegesis/normalize";
 import { fetchChapterAsContext } from "@/lib/exegesis/inject-text";
 
@@ -308,19 +316,32 @@ export async function createExegesisAction(
     };
   }
 
+  // === Estudo geral (6ª chamada) ===
+  // Roda depois porque a entrada dela é o resultado dos 5 grupos. Falha aqui
+  // não invalida a exegese: o estudo fica null e pode ser gerado depois pela
+  // generateStudyAction.
+  const estudo = await callGroup<ExegesisStudy>(
+    settings.active_model,
+    STUDY_SYSTEM,
+    buildStudyInput(canonical, content),
+    STUDY_SCHEMA
+  );
+
   // === Totalização de tokens + custo ===
   const totalIn =
     resA.tokensIn +
     resB.tokensIn +
     resC.tokensIn +
     resD.tokensIn +
-    resE.tokensIn;
+    resE.tokensIn +
+    estudo.tokensIn;
   const totalOut =
     resA.tokensOut +
     resB.tokensOut +
     resC.tokensOut +
     resD.tokensOut +
-    resE.tokensOut;
+    resE.tokensOut +
+    estudo.tokensOut;
   const costUsd = computeCostUsd(
     settings.active_model,
     totalIn,
@@ -338,6 +359,7 @@ export async function createExegesisAction(
       chapter,
       version: EXEGESIS_VERSION,
       content: content as unknown as never,
+      study: (estudo.output ?? null) as unknown as never,
       model: settings.active_model,
       tokens_in: totalIn,
       tokens_out: totalOut,
@@ -551,5 +573,67 @@ export async function unlinkExegesisFromSermonAction(
 
   if (error) return { ok: false, error: error.message };
   revalidatePath(`/sermons/${sermon_id}`);
+  return { ok: true };
+}
+
+// ===========================================================================
+// Estudo geral avulso
+// ===========================================================================
+
+/**
+ * Gera (ou regenera) o estudo geral de uma exegese que já existe.
+ *
+ * Serve pra duas coisas: preencher exegeses criadas antes da migration 033 e
+ * refazer o estudo quando a 6ª chamada falhou durante a criação.
+ */
+export async function generateStudyAction(
+  exegesisId: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const parsed = z.string().uuid().safeParse(exegesisId);
+  if (!parsed.success) return { ok: false, error: "Exegese inválida" };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Não autenticado" };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("plan, ai_enabled")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!profile) return { ok: false, error: "Perfil não encontrado" };
+  if (profile.plan !== "concilio" || !profile.ai_enabled) {
+    return { ok: false, error: "Recurso do plano Concílio com assistente ativo." };
+  }
+
+  const { data: row } = await supabase
+    .from("chapter_exegeses")
+    .select("id, book_name, chapter, content")
+    .eq("id", parsed.data)
+    .maybeSingle();
+  if (!row) return { ok: false, error: "Exegese não encontrada" };
+
+  const settings = await loadAISettings();
+  const estudo = await callGroup<ExegesisStudy>(
+    settings.active_model,
+    STUDY_SYSTEM,
+    buildStudyInput(
+      `${row.book_name} ${row.chapter}`,
+      row.content as unknown as ExegesisContent
+    ),
+    STUDY_SCHEMA
+  );
+  if (!estudo.output) {
+    return { ok: false, error: estudo.error ?? "Falha ao gerar o estudo" };
+  }
+
+  const { error } = await supabase
+    .from("chapter_exegeses")
+    .update({ study: estudo.output as unknown as never })
+    .eq("id", parsed.data);
+  if (error) return { ok: false, error: error.message };
+
   return { ok: true };
 }

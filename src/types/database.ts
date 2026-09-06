@@ -223,12 +223,49 @@ export type Database = {
         }
         Relationships: []
       }
+      exegesis_audios: {
+        Row: {
+          bytes: number
+          created_at: string
+          duration_ms: number
+          exegesis_id: string
+          generated_by: string | null
+          id: string
+          module_key: string
+          storage_path: string
+          voice: string
+        }
+        Insert: {
+          bytes?: number
+          created_at?: string
+          duration_ms?: number
+          exegesis_id: string
+          generated_by?: string | null
+          id?: string
+          module_key: string
+          storage_path: string
+          voice?: string
+        }
+        Update: {
+          bytes?: number
+          created_at?: string
+          duration_ms?: number
+          exegesis_id?: string
+          generated_by?: string | null
+          id?: string
+          module_key?: string
+          storage_path?: string
+          voice?: string
+        }
+        Relationships: []
+      }
       chapter_exegeses: {
         Row: {
           book_abbrev: string
           book_name: string
           chapter: number
           content: Json
+          study: Json | null
           cost_usd: number
           created_at: string
           failed_groups: string[]
@@ -246,6 +283,7 @@ export type Database = {
           book_name: string
           chapter: number
           content: Json
+          study?: Json | null
           cost_usd?: number
           created_at?: string
           failed_groups?: string[]
@@ -263,6 +301,7 @@ export type Database = {
           book_name?: string
           chapter?: number
           content?: Json
+          study?: Json | null
           cost_usd?: number
           created_at?: string
           failed_groups?: string[]
