@@ -37,7 +37,12 @@ type GenerateFromIds = (
  */
 let modeloEmCache: Promise<KokoroTTS> | null = null;
 
+function memoriaMb(): number {
+  return Math.round(process.memoryUsage().rss / 1024 / 1024);
+}
+
 async function carregarModeloUmaVez(): Promise<KokoroTTS> {
+  console.log(`[tts] carregando runtime · rss=${memoriaMb()}MB`);
   // Import dinâmico de propósito: o kokoro-js puxa o binding nativo do
   // onnxruntime, e um import estático faria o `next build` tentar dlopen na
   // máquina de build — que foi exatamente como esta rota quebrou na primeira
@@ -52,7 +57,13 @@ async function carregarModeloUmaVez(): Promise<KokoroTTS> {
   // síntese morre só em produção, o pior caso possível.
   env.cacheDir = "/tmp/vox-transformers-cache";
 
-  return Kokoro.from_pretrained(MODEL_ID, { dtype: "q8", device: "cpu" });
+  console.log(`[tts] runtime pronto · rss=${memoriaMb()}MB`);
+  const modelo = await Kokoro.from_pretrained(MODEL_ID, {
+    dtype: "q8",
+    device: "cpu",
+  });
+  console.log(`[tts] modelo carregado · rss=${memoriaMb()}MB`);
+  return modelo;
 }
 
 function carregarModelo(): Promise<KokoroTTS> {
@@ -82,12 +93,16 @@ export async function sintetizar(
     tts
   ) as unknown as GenerateFromIds;
 
+  console.log(`[tts] ${blocos.length} blocos a sintetizar`);
   const partes: Float32Array[] = [];
+  let indice = 0;
   for (const bloco of blocos) {
+    indice += 1;
     const ipa = await phonemize(bloco);
     const { input_ids } = tts.tokenizer(ipa, { truncation: true });
     const resultado = await generateFromIds(input_ids, { voice: voz, speed: 1 });
     partes.push(resultado.audio);
+    console.log(`[tts] bloco ${indice}/${blocos.length} · rss=${memoriaMb()}MB`);
   }
 
   const amostras = partes.reduce((total, p) => total + p.length, 0);
@@ -102,6 +117,7 @@ export async function sintetizar(
     offset += parte.length;
   }
 
+  console.log(`[tts] codificando mp3 · rss=${memoriaMb()}MB`);
   return {
     mp3: codificarMp3(pcm),
     duracaoMs: Math.round((amostras / SAMPLE_RATE) * 1000),

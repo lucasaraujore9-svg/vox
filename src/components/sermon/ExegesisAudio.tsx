@@ -24,6 +24,19 @@ export function ExegesisAudio({ exegesisId, moduleKey, titulo }: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
+  /**
+   * Um 500 devolve HTML, não JSON, e o .json() estourava no catch de rede —
+   * a tela dizia "falha de rede" para um erro do servidor. Aqui a distinção
+   * é preservada.
+   */
+  async function lerJson(res: Response): Promise<Record<string, unknown>> {
+    try {
+      return (await res.json()) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  }
+
   async function ouvir() {
     setErro(null);
     setEstado("buscando");
@@ -34,8 +47,8 @@ export function ExegesisAudio({ exegesisId, moduleKey, titulo }: Props) {
         `${base}?module=${encodeURIComponent(moduleKey)}`
       );
       if (jaExiste.ok) {
-        const dados: { exists: boolean; url?: string } = await jaExiste.json();
-        if (dados.exists && dados.url) {
+        const dados = await lerJson(jaExiste);
+        if (dados.exists && typeof dados.url === "string") {
           setUrl(dados.url);
           setEstado("pronto");
           return;
@@ -48,9 +61,13 @@ export function ExegesisAudio({ exegesisId, moduleKey, titulo }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ module: moduleKey }),
       });
-      const dados: { url?: string; error?: string } = await gerado.json();
-      if (!gerado.ok || !dados.url) {
-        setErro(dados.error ?? "Não foi possível gerar o áudio.");
+      const dados = await lerJson(gerado);
+      if (!gerado.ok || typeof dados.url !== "string") {
+        setErro(
+          typeof dados.error === "string"
+            ? dados.error
+            : `O servidor respondeu ${gerado.status}. Tente de novo em instantes.`
+        );
         setEstado("erro");
         return;
       }
