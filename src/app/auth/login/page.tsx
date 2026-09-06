@@ -11,6 +11,7 @@ interface LoginPageProps {
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { reason } = await searchParams;
   const deactivated = reason === "deactivated";
+  const unavailable = reason === "indisponivel";
 
   return (
     <div>
@@ -24,6 +25,15 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <Alert variant="destructive" className="mt-6">
           <AlertDescription>
             Sua conta foi desativada. Entre em contato com um administrador.
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {unavailable ? (
+        <Alert variant="destructive" className="mt-6">
+          <AlertDescription>
+            O serviço está temporariamente indisponível. Tente de novo em alguns
+            minutos.
           </AlertDescription>
         </Alert>
       ) : null}

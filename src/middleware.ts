@@ -32,7 +32,18 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const { response, user, deactivated } = await updateSession(request);
+  const { response, user, deactivated, degraded } = await updateSession(request);
+
+  // Supabase inacessível: não dá pra saber quem é o usuário. Rota pública passa
+  // (a landing não pode cair junto com o banco); rota protegida vai pro login
+  // com aviso, em vez de pendurar a request até o 504 da Vercel.
+  if (degraded) {
+    if (isPublicPath(pathname)) return response;
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/login";
+    url.searchParams.set("reason", "indisponivel");
+    return NextResponse.redirect(url);
+  }
 
   // Conta desativada com sessão em uso → manda pra login com aviso.
   if (deactivated && !isPublicPath(pathname)) {
