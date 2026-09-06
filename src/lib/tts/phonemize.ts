@@ -34,7 +34,10 @@ export async function phonemize(text: string): Promise<string> {
       // O -w é exigido pelo binário mesmo com -q, o arquivo é descartado.
       arguments: [text, "-v", ESPEAK_VOICE, "--ipa=3", "-q", "-w", "/tmp/espeak-null.wav"],
       print: (line) => out.push(line),
-      printErr: () => {},
+      // Engolir isto custou três ciclos de deploy: quando o espeak não achava
+      // seus dados de idioma, abortava em silêncio e derrubava o processo
+      // inteiro — sem exceção, sem stack, só um 500 opaco.
+      printErr: (line) => console.error(`[espeak] ${line}`),
       postRun: () => resolve(out.join(" ").trim()),
     });
   });

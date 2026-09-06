@@ -27,11 +27,14 @@ const nextConfig: NextConfig = {
   // caminhos que o tracer do Next não consegue deduzir. Sem isso o upload de
   // PDF quebra na Vercel com "Cannot find module …/pdf.worker.mjs".
   outputFileTracingIncludes: {
-    // As vozes pt-BR são arquivos .bin lidos do disco em runtime, e o
-    // espeak-ng carrega seus dados de idioma do próprio pacote.
+    // Nada aqui é rastreável por análise estática: as vozes pt-BR são .bin
+    // lidos por caminho montado em runtime, e o post.js do text2wav monta
+    // NODEFS em /usr/share apontando pra raiz do próprio pacote — ou seja, o
+    // espeak lê espeak-ng-data (11 MB) do disco real. Incluir só lib/ fazia o
+    // espeak abortar em produção sem mensagem, matando o processo.
     "/api/exegesis/**": [
       "./node_modules/kokoro-js/voices/**",
-      "./node_modules/text2wav/lib/**",
+      "./node_modules/text2wav/**",
     ],
     "/api/sermons/slides/**": [
       "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
