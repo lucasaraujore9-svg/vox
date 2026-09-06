@@ -21,6 +21,7 @@ function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith("/_next")) return true;
   if (pathname.startsWith("/api/auth")) return true;
   if (pathname.startsWith("/api/bible")) return true; // proxy público (rate-limit no handler)
+  if (pathname.startsWith("/api/cron")) return true; // autentica-se via CRON_SECRET no handler
   return false;
 }
 
