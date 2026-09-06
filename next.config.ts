@@ -43,6 +43,14 @@ const nextConfig: NextConfig = {
       "./node_modules/pdfjs-dist/wasm/**",
       "./node_modules/@napi-rs/**",
     ],
+    // A API v1 rasteriza os mesmos PDFs, pelo mesmo pdfjs.
+    "/api/v1/**": [
+      "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+      "./node_modules/pdfjs-dist/standard_fonts/**",
+      "./node_modules/pdfjs-dist/cmaps/**",
+      "./node_modules/pdfjs-dist/wasm/**",
+      "./node_modules/@napi-rs/**",
+    ],
   },
   images: {
     remotePatterns: [

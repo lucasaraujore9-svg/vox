@@ -156,6 +156,26 @@ export default async function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="account" className="space-y-5">
+          <Card>
+            <CardHeader>
+              <CardTitle>Chaves de API</CardTitle>
+              <CardDescription>
+                Credencial para um agente externo publicar conteúdo na sua conta.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-vox-prose">
+                Gerencie suas chaves em{" "}
+                <Link
+                  href="/settings/api"
+                  className="text-vox-forest underline underline-offset-4 hover:no-underline"
+                >
+                  Chaves de API
+                </Link>
+                .
+              </p>
+            </CardContent>
+          </Card>
           <SettingsPasswordForm />
           <SettingsDeleteAccount />
         </TabsContent>

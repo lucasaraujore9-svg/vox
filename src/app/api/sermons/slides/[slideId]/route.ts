@@ -8,13 +8,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import {
-  SLIDES_BUCKET,
-  SLIDE_HEIGHT,
-  SLIDE_WEBP_OPTIONS,
-  SLIDE_WIDTH,
-  isValidSourcePath,
-} from "@/lib/sermons/slide-sources";
+import { SLIDES_BUCKET, isValidSourcePath } from "@/lib/sermons/slide-sources";
+import { imageToWebpBuffer } from "@/lib/sermons/rasterize";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -148,11 +143,7 @@ export async function PUT(
   try {
     const { data: blob, error: downloadError } = await storage.download(source);
     if (downloadError || !blob) throw new Error("download");
-    const sharp = (await import("sharp")).default;
-    webp = await sharp(Buffer.from(await blob.arrayBuffer()))
-      .resize(SLIDE_WIDTH, SLIDE_HEIGHT, { fit: "contain", background: "#ffffff" })
-      .webp(SLIDE_WEBP_OPTIONS)
-      .toBuffer();
+    webp = await imageToWebpBuffer(await blob.arrayBuffer());
   } catch {
     await storage.remove([source]).catch(() => null);
     return NextResponse.json(

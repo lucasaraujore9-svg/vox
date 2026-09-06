@@ -106,6 +106,9 @@ FASE 7, Integrations
 - [x] 050, API.Bible Integration (wrapper, proxy Route Handler, cache permanente)
 - [x] 051, OpenAI API Integration (client singleton, prompts por framework, schema Zod)
 
+### Expansion (060+)
+- [x] 068, API pública v1 para agentes externos (chaves `vox_sk_`, 11 rotas, docs/API.md)
+
 ---
 
 ## Mapa de Dependências Críticas
@@ -131,3 +134,4 @@ FASE 7, Integrations
 - 065, Colaboração (co-edição em tempo real com outro pastor)
 - 066, Recuperação de senha (forgot password flow)
 - 067, Multi-idioma (EN, ES além de PT-BR)
+- [x] 068, API pública v1 para agentes externos (ver `068-public-api-v1.md`)

@@ -22,6 +22,10 @@ function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith("/api/auth")) return true;
   if (pathname.startsWith("/api/bible")) return true; // proxy público (rate-limit no handler)
   if (pathname.startsWith("/api/cron")) return true; // autentica-se via CRON_SECRET no handler
+  // API de máquina: a credencial é a chave em Authorization, não o cookie.
+  // Sem isto o middleware redirecionaria o agente pro login e ele veria um
+  // 307 pra HTML no lugar do JSON.
+  if (pathname.startsWith("/api/v1")) return true;
   return false;
 }
 
