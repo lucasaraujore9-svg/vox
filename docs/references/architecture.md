@@ -65,7 +65,7 @@ Os blocos são usados em: editor de esboço, comentários de slides, notas de es
 | Zod | 3 | Validação de schemas em runtime + inferência TypeScript |
 | React Hook Form | 7 | Forms performáticos sem re-render desnecessário |
 | TipTap | 2 | Editor rico extensível, base do editor de sermões |
-| OpenAI SDK | 4 | Módulo de IA opcional |
+| Anthropic SDK (`@anthropic-ai/sdk`) | 1 | Módulo de IA opcional |
 
 ---
 
@@ -177,7 +177,7 @@ src/
 │   │   ├── server.ts                 # Server client (cookies)
 │   │   └── middleware.ts             # Supabase middleware helper
 │   ├── ai/
-│   │   ├── client.ts                 # OpenAI client
+│   │   ├── client.ts                 # Anthropic (Claude) client
 │   │   └── prompts.ts                # Prompts por framework
 │   ├── bible/
 │   │   ├── client.ts                 # API.Bible wrapper
@@ -554,7 +554,7 @@ if (!profile?.ai_enabled) {
 
 ### API Route (`/api/ai/suggest`)
 - Recebe: framework selecionado + tema/texto bíblico + blocos existentes
-- Chama: OpenAI GPT-4o com prompt específico por framework
+- Chama: Claude Sonnet 5.5 (Anthropic) com prompt específico por framework
 - Retorna: sugestão de estrutura de blocos em JSON
 - Rate limit: 10 requisições/hora por usuário (Supabase Edge Function ou middleware)
 

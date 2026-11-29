@@ -154,7 +154,7 @@ export function AdminAISettingsForm({ initial }: { initial: AISettings }) {
               <Input
                 value={r.model}
                 onChange={(e) => updateRow(idx, { model: e.target.value })}
-                placeholder="gpt-4o"
+                placeholder="claude-sonnet-5-5"
                 className="vox-mono text-sm"
               />
               <Input

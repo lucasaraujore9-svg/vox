@@ -5,8 +5,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getOpenAI, loadAISettings } from "@/lib/ai/client";
-import { SUGGEST_SYSTEM_PROMPTS } from "@/lib/ai/prompts";
+import { callClaudeJson, loadAISettings } from "@/lib/ai/client";
+import { RESPONSE_SCHEMA, SUGGEST_SYSTEM_PROMPTS } from "@/lib/ai/prompts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -118,25 +118,23 @@ export async function POST(request: NextRequest) {
 
   try {
     const settings = await loadAISettings();
-    const openai = getOpenAI();
-    const response = await openai.responses.create({
+    const { raw } = await callClaudeJson({
       model: settings.active_model,
-      instructions: system,
-      input: userPrompt,
-      text: { format: { type: "json_object" } },
-      temperature: 0.7,
+      system,
+      user: userPrompt,
+      schema: RESPONSE_SCHEMA,
+      effort: "low",
+      maxTokens: 4000,
     });
-
-    const content = response.output_text;
-    if (!content) {
+    if (!raw) {
       return NextResponse.json({ error: "Resposta vazia" }, { status: 502 });
     }
-    const parsedJson = JSON.parse(content);
+    const parsedJson = JSON.parse(raw);
     return NextResponse.json(parsedJson);
   } catch (err) {
     return NextResponse.json(
       {
-        error: err instanceof Error ? err.message : "Erro ao chamar OpenAI",
+        error: err instanceof Error ? err.message : "Erro ao chamar a IA",
       },
       { status: 500 }
     );
