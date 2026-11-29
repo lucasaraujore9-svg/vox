@@ -206,7 +206,7 @@ export function SettingsPlanForm({
               </p>
               <p>
                 Trechos do manuscrito ou a referência escolhida são enviados à
-                OpenAI, nos Estados Unidos, para gerar a resposta. Nada é usado
+                Anthropic, nos Estados Unidos, para gerar a resposta. Nada é usado
                 para treinar modelos. A exegese gerada fica num catálogo
                 compartilhado por capítulo, que guarda o estudo bíblico e nunca
                 o texto do seu manuscrito. Detalhes na{" "}

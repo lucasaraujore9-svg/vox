@@ -18,7 +18,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import {
-  getOpenAI,
+  callClaudeJson,
   loadAISettings,
   computeCostUsd,
 } from "@/lib/ai/client";
@@ -94,46 +94,28 @@ async function callGroup<T>(
   model: string,
   systemPrompt: string,
   userPrompt: string,
+  // Wrapper { name, strict, schema } dos prompts; só `schema` vai pra API.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  schema: any
+  schema: { schema: any }
 ): Promise<GroupCallResult<T>> {
   try {
-    const openai = getOpenAI();
-    const response = await openai.responses.create({
+    const { raw, stopReason, tokensIn, tokensOut } = await callClaudeJson({
       model,
-      instructions: systemPrompt,
-      input: userPrompt,
-      text: {
-        format: { type: "json_schema", ...schema },
-      },
-      temperature: 0.2,
+      system: systemPrompt,
+      user: userPrompt,
+      schema: schema.schema,
+      effort: "medium",
+      // Thinking adaptativo do Sonnet 5.5 não desliga e consome esse teto.
+      maxTokens: 32000,
     });
-    const raw = response.output_text;
     if (!raw) {
-      return {
-        output: null,
-        tokensIn: response.usage?.input_tokens ?? 0,
-        tokensOut: response.usage?.output_tokens ?? 0,
-        error: "Resposta vazia",
-      };
+      return { output: null, tokensIn, tokensOut, error: `Resposta vazia (stop_reason: ${stopReason})` };
     }
-    let parsed: T;
     try {
-      parsed = JSON.parse(raw) as T;
+      return { output: JSON.parse(raw) as T, tokensIn, tokensOut, error: null };
     } catch {
-      return {
-        output: null,
-        tokensIn: response.usage?.input_tokens ?? 0,
-        tokensOut: response.usage?.output_tokens ?? 0,
-        error: "JSON inválido",
-      };
+      return { output: null, tokensIn, tokensOut, error: "JSON inválido" };
     }
-    return {
-      output: parsed,
-      tokensIn: response.usage?.input_tokens ?? 0,
-      tokensOut: response.usage?.output_tokens ?? 0,
-      error: null,
-    };
   } catch (err) {
     return {
       output: null,

@@ -25,7 +25,7 @@ mocks (e o middleware deixa de proteger rotas). Útil para validar UI antes do b
 │   │   ├── sermons/             ← actions + queries
 │   │   ├── series/ courses/ study/ profile/ blocks/  ← actions por feature
 │   │   ├── bible/               ← client API.Bible
-│   │   ├── ai/                  ← OpenAI client + prompts por framework
+│   │   ├── ai/                  ← cliente Claude (Anthropic) + prompts por framework
 │   │   ├── editor/              ← bibleExtension (TipTap)
 │   │   ├── import/              ← parser .docx / texto
 │   │   ├── offline/             ← IndexedDB (db.ts) + sync.ts
@@ -50,7 +50,7 @@ mocks (e o middleware deixa de proteger rotas). Útil para validar UI antes do b
    `npx supabase gen types typescript --project-id <id>`.
 3. **Bucket Storage:** a migration 004 cria `sermon-slides` via SQL; confirme no Dashboard
    que ficou como PRIVATE com RLS habilitado.
-4. **API keys opcionais:** `OPENAI_API_KEY` para o módulo de IA (controlado por
+4. **API keys opcionais:** `ANTHROPIC_API_KEY` para o módulo de IA (controlado por
    `profile.ai_enabled`) e `BIBLE_API_KEY` para o proxy `/api/bible`.
 5. **Ícones PWA:** gerar `public/icons/icon-192.png` e `icon-512.png` a partir do
    `design-system/assets/vox-mark.svg`.
@@ -116,11 +116,11 @@ Definida em `docs/references/architecture.md`. Resumo:
 | Editor rico | TipTap 2 |
 | Forms / Validação | React Hook Form + Zod |
 | Estado global (raro) | Zustand, preferir Server State |
-| IA (opcional) | OpenAI GPT-4o atrás de `profile.ai_enabled` + Route Handler `/api/ai/suggest` |
+| IA (opcional) | Claude Sonnet 5.5 (Anthropic) atrás de `profile.ai_enabled` + Route Handler `/api/ai/suggest` |
 | Bíblia | API.Bible atrás de Route Handler proxy `/api/bible` |
 | Hospedagem | Vercel |
 
-Variáveis esperadas: ver `.env.example` (Supabase URL/anon/service role, OpenAI, API.Bible,
+Variáveis esperadas: ver `.env.example` (Supabase URL/anon/service role, Anthropic, API.Bible,
 PWA flag). `.env.local` **nunca** é commitado.
 
 ---
@@ -146,7 +146,7 @@ Para começar qualquer trabalho:
 | 001–019 | `proto` | UI sem dados reais |
 | 020–029 | `infra` | Supabase, auth, PWA, Next.js setup |
 | 030–049 | `behavior` | Conectar UI a dados reais |
-| 050–059 | `integration` | APIs externas (API.Bible, OpenAI) |
+| 050–059 | `integration` | APIs externas (API.Bible, Anthropic) |
 | 060+ | `expansion` | Pós-MVP |
 
 **Regra de prioridade:** infra (020+) antes de behavior (030+). Protos podem rodar em

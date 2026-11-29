@@ -10,7 +10,7 @@ Cobre Sermão, Palestra, Aula e Curso, com frameworks homiléticos como guias de
 - **Tailwind CSS 4** + shadcn/ui mapeado para tokens VOX
 - **TipTap 2**, editor rico (extensão custom para versículos bíblicos)
 - **next-pwa**, offline-first com IndexedDB (`idb`) + sync ao reconectar
-- **OpenAI GPT-4o**, assistente opcional por usuário (`profile.ai_enabled`)
+- **Anthropic Claude Sonnet 5.5**, assistente opcional por usuário (`profile.ai_enabled`)
 - **API.Bible**, proxy server-side com cache permanente de 30d
 - **Vercel**, hospedagem alvo
 
@@ -23,7 +23,7 @@ npm install
 # 2. Configure variáveis de ambiente
 cp .env.example .env.local
 # Preencha: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
-# SUPABASE_SERVICE_ROLE_KEY, OPENAI_API_KEY (opcional), BIBLE_API_KEY
+# SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY (opcional), BIBLE_API_KEY
 
 # 3. Crie o projeto Supabase em supabase.com e rode as migrations
 # Cole cada arquivo de supabase/migrations/*.sql na SQL Editor, em ordem 001 → 009.

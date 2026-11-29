@@ -123,7 +123,7 @@ export default function PrivacidadePage() {
               <strong>Vercel</strong> — hospedagem e entrega da aplicação.
             </>,
             <>
-              <strong>OpenAI</strong> — processamento dos recursos de
+              <strong>Anthropic</strong> — processamento dos recursos de
               inteligência artificial, com servidores nos Estados Unidos.
             </>,
             <>
@@ -138,7 +138,7 @@ export default function PrivacidadePage() {
         <P>
           Os recursos de IA são opcionais e vêm desligados. Quando você os
           utiliza, trechos do seu manuscrito ou a referência bíblica que você
-          escolheu são enviados à OpenAI, nos Estados Unidos, para gerar a
+          escolheu são enviados à Anthropic, nos Estados Unidos, para gerar a
           resposta. Isso é uma transferência internacional de dados (art. 33).
         </P>
         <P>
@@ -147,7 +147,7 @@ export default function PrivacidadePage() {
           normalmente sem eles.
         </P>
         <P>
-          O conteúdo enviado à OpenAI não é usado para treinar modelos, conforme
+          O conteúdo enviado à Anthropic não é usado para treinar modelos, conforme
           a política de uso de API do fornecedor. As exegeses geradas ficam num
           catálogo compartilhado por capítulo — ele guarda o resultado do estudo
           bíblico, nunca o texto do seu manuscrito.
