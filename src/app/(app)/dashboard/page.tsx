@@ -8,6 +8,8 @@ import { ContentCard } from "@/components/sermon/ContentCard";
 import { VerseOfTheDay } from "@/components/bible/VerseOfTheDay";
 import type { MockSermon } from "@/lib/mocks/sermons";
 import { dashboardStats, listSermons } from "@/lib/sermons/queries";
+import { createClient } from "@/lib/supabase/server";
+import { firstName, greetingFor } from "@/lib/greeting";
 import type { FrameworkId, ContentType, SermonType } from "@/types/database";
 
 export const metadata = { title: "Início" };
@@ -47,7 +49,7 @@ async function loadData(): Promise<DashboardData> {
       }));
       return {
         total: stats?.total ?? 0,
-        lastTitle: stats?.lastPreached?.title ?? ",",
+        lastTitle: stats?.lastPreached?.title ?? "—",
         lastDate: stats?.lastPreached?.preached_at ?? null,
         recents,
       };
@@ -58,39 +60,57 @@ async function loadData(): Promise<DashboardData> {
 
   return {
     total: 0,
-    lastTitle: ",",
+    lastTitle: "—",
     lastDate: null,
     recents: [],
   };
 }
 
+/** Nome do perfil pra saudação; vazio sem Supabase ou sem nome. */
+async function loadFirstName(): Promise<string> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return "";
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return "";
+    const { data } = await supabase
+      .from("profiles")
+      .select("name")
+      .eq("id", user.id)
+      .maybeSingle();
+    return firstName(data?.name);
+  } catch {
+    return "";
+  }
+}
+
 export default async function DashboardPage() {
-  const data = await loadData();
+  const [data, name] = await Promise.all([loadData(), loadFirstName()]);
+  const greeting = greetingFor(new Date());
 
   return (
     <div className="space-y-10 max-w-6xl">
       <section className="flex items-end justify-between gap-6 flex-wrap">
         <div>
           <p className="vox-eyebrow">Início · Hoje</p>
-          <h1 className="vox-h1 mt-3">Bom dia, Pastor</h1>
+          <h1 className="vox-h1 mt-3">{name ? `${greeting}, ${name}` : greeting}</h1>
           <p className="vox-body mt-3 max-w-lg">
             Continue o trabalho onde parou ou comece um novo.
           </p>
         </div>
-        <div className="flex gap-3">
-          <Button asChild variant="outline">
-            <Link href="/sermons">Esboços</Link>
-          </Button>
-          <Button asChild size="lg">
-            <Link href="/sermons/new">Novo manuscrito</Link>
-          </Button>
-        </div>
+        {/* Uma ação primária; "Esboços" já está na navegação e em "Ver todos". */}
+        <Button asChild size="lg">
+          <Link href="/sermons/new">Novo esboço</Link>
+        </Button>
       </section>
 
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <Card>
+      {/* Bento assimétrico: total estreito, última pregação mais larga. */}
+      <section className="grid grid-cols-1 sm:grid-cols-5 gap-5">
+        <Card className="sm:col-span-2">
           <CardHeader className="pb-2">
-            <p className="vox-eyebrow">Total no banco</p>
+            <p className="vox-eyebrow">Total de esboços</p>
           </CardHeader>
           <CardContent>
             <p
@@ -104,7 +124,7 @@ export default async function DashboardPage() {
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="sm:col-span-3">
           <CardHeader className="pb-2">
             <p className="vox-eyebrow">Última pregação</p>
           </CardHeader>
@@ -148,10 +168,10 @@ export default async function DashboardPage() {
             style={{ borderColor: "var(--vox-whisper-strong)" }}
           >
             <p className="vox-body text-sm">
-              Você ainda não tem manuscritos. Comece pelo seu primeiro.
+              Você ainda não tem esboços. Comece pelo seu primeiro.
             </p>
-            <Button asChild className="mt-5">
-              <Link href="/sermons/new">Novo manuscrito</Link>
+            <Button asChild variant="outline" className="mt-5">
+              <Link href="/sermons/new">Novo esboço</Link>
             </Button>
           </div>
         ) : (

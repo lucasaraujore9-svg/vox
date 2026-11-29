@@ -14,6 +14,8 @@ const PUBLIC_PATHS = [
   "/templates",
   "/termos",
   "/privacidade",
+  // Fallback do service worker: precisa abrir sem sessão nem rede.
+  "/offline",
 ];
 
 function isPublicPath(pathname: string): boolean {

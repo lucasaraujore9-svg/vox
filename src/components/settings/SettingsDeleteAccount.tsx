@@ -49,7 +49,7 @@ export function SettingsDeleteAccount() {
           Excluir conta
         </CardTitle>
         <CardDescription>
-          Esta ação é irreversível e imediata. Sua conta, seus manuscritos,
+          Esta ação é irreversível e imediata. Sua conta, seus esboços,
           notas, séries, cursos e arquivos enviados são apagados na hora, sem
           período de recuperação. Exporte o que quiser guardar antes.
         </CardDescription>

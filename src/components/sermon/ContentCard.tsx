@@ -1,4 +1,4 @@
-// Card de conteúdo (sermão, palestra ou aula) usado no banco e no dashboard.
+// Card de conteúdo (sermão, palestra ou aula) usado em Esboços e no dashboard.
 // Issue 001 / 003.
 
 import Link from "next/link";
@@ -60,13 +60,11 @@ export function ContentCard({
         </div>
         <div className="flex items-center gap-2">
           {archived ? (
+            // Neutro: Gold é reservado a referências bíblicas.
             <Badge
               variant="outline"
-              className="text-xs font-normal"
-              style={{
-                borderColor: "var(--vox-gold)",
-                color: "var(--vox-gold)",
-              }}
+              className="text-xs font-normal text-vox-muted"
+              style={{ borderColor: "var(--vox-whisper-strong)" }}
             >
               Arquivado
             </Badge>
@@ -78,9 +76,13 @@ export function ContentCard({
         {sermon.title}
       </h3>
 
-      <p className="vox-ref mt-2">{sermon.bible_ref}</p>
+      {sermon.bible_ref ? (
+        <p className="vox-ref mt-2">{sermon.bible_ref}</p>
+      ) : null}
 
-      <p className="vox-body mt-3 text-sm line-clamp-2">{sermon.preview}</p>
+      {sermon.preview ? (
+        <p className="vox-body mt-3 text-sm line-clamp-2">{sermon.preview}</p>
+      ) : null}
 
       <div className="mt-5 flex items-center justify-between text-xs vox-mono text-vox-muted">
         <span>

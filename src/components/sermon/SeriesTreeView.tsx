@@ -5,15 +5,6 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ChevronDown,
-  ChevronRight,
-  FolderPlus,
-  FolderTree,
-  MoreVertical,
-  Pencil,
-  Trash2,
-} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ContentCard } from "@/components/sermon/ContentCard";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import {
   deleteSeriesAction,
   moveSeriesAction,
@@ -138,7 +130,7 @@ export function SeriesTreeView({ series, sermons }: SeriesTreeViewProps) {
     if (!creatingUnder || busy) return;
     const title = newTitle.trim();
     if (!title) {
-      toast.error("Dê um nome à pasta");
+      toast.error("Dê um nome à série");
       return;
     }
     setBusy(true);
@@ -152,7 +144,7 @@ export function SeriesTreeView({ series, sermons }: SeriesTreeViewProps) {
       return;
     }
     setCreatingUnder(null);
-    toast.success("Pasta criada");
+    toast.success("Série criada");
     router.refresh();
   }
 
@@ -199,18 +191,18 @@ export function SeriesTreeView({ series, sermons }: SeriesTreeViewProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <p className="vox-mono text-xs text-vox-muted">
-          {series.length} {series.length === 1 ? "pasta" : "pastas"} ·{" "}
-          {sermons.length} manuscritos
+          {series.length} {series.length === 1 ? "série" : "séries"} ·{" "}
+          {sermons.length} esboços
         </p>
         <Button size="sm" onClick={openCreateRoot} variant="outline">
-          <FolderPlus className="size-3.5 mr-1.5" />
-          Nova pasta
+          <VoxIcon name="folder-plus" className="size-3.5" />
+          Nova série
         </Button>
       </div>
 
       {tree.length === 0 && orphans.length === 0 ? (
         <p className="vox-body text-center py-12 text-vox-muted">
-          Nenhuma série e nenhum manuscrito ainda.
+          Nenhuma série e nenhum esboço ainda.
         </p>
       ) : null}
 
@@ -238,7 +230,7 @@ export function SeriesTreeView({ series, sermons }: SeriesTreeViewProps) {
               <h3 className="vox-h3 mt-1.5 text-base">Sem série</h3>
             </div>
             <span className="vox-mono text-xs text-vox-muted">
-              {orphans.length} manuscritos
+              {orphans.length} esboços
             </span>
           </header>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -258,11 +250,11 @@ export function SeriesTreeView({ series, sermons }: SeriesTreeViewProps) {
           <DialogHeader>
             <DialogTitle>
               {creatingUnder?.parent
-                ? `Nova subpasta em "${creatingUnder.parent.title}"`
-                : "Nova pasta"}
+                ? `Nova subsérie em "${creatingUnder.parent.title}"`
+                : "Nova série"}
             </DialogTitle>
             <DialogDescription>
-              Pastas agrupam séries de manuscritos. Você pode reorganizar depois.
+              Séries agrupam esboços. Uma série pode ficar dentro de outra; você reorganiza depois.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -328,11 +320,11 @@ export function SeriesTreeView({ series, sermons }: SeriesTreeViewProps) {
           <DialogHeader>
             <DialogTitle>Mover &quot;{moving?.title}&quot;</DialogTitle>
             <DialogDescription>
-              Escolha a nova pasta-pai. &quot;Nível raiz&quot; deixa a série fora de qualquer pasta.
+              Escolha a série onde esta vai ficar. &quot;Nível raiz&quot; deixa a série fora de qualquer outra.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="move-target">Nova pasta-pai</Label>
+            <Label htmlFor="move-target">Dentro de qual série</Label>
             <select
               id="move-target"
               value={moveTarget ?? ""}
@@ -369,8 +361,8 @@ export function SeriesTreeView({ series, sermons }: SeriesTreeViewProps) {
           <DialogHeader>
             <DialogTitle>Apagar &quot;{confirmDelete?.title}&quot;?</DialogTitle>
             <DialogDescription>
-              Os manuscritos da série não são apagados — voltam para &quot;avulsos&quot;.
-              Subpastas, se existirem, vão para o nível raiz.
+              Os esboços da série não são apagados — voltam para &quot;avulsos&quot;.
+              Subséries, se existirem, vão para o nível raiz.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -438,13 +430,12 @@ function SeriesBranch({
           disabled={!hasContent}
           style={{ opacity: hasContent ? 1 : 0.3 }}
         >
-          {isCollapsed ? (
-            <ChevronRight className="size-4" />
-          ) : (
-            <ChevronDown className="size-4" />
-          )}
+          <VoxIcon
+            name={isCollapsed ? "chevron-right" : "chevron-down"}
+            className="size-4"
+          />
         </button>
-        <FolderTree className="size-4 text-vox-forest" />
+        <VoxIcon name="tree" className="size-4 text-vox-forest" />
         <h3
           className="vox-h3 text-base flex-1 min-w-0 truncate"
           style={{ color: "var(--vox-ink)" }}
@@ -453,29 +444,30 @@ function SeriesBranch({
         </h3>
         <span className="vox-mono text-xs text-vox-muted">
           {items.length}
-          {node.children.length > 0 ? ` · ${node.children.length} subpastas` : ""}
+          {node.children.length > 0 ? ` · ${node.children.length} subséries` : ""}
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="size-7 inline-flex items-center justify-center rounded text-vox-muted hover:text-vox-ink opacity-0 group-hover:opacity-100 transition-opacity"
+              // Só esconde em ponteiro fino (mouse); no toque fica sempre visível.
+              className="size-7 inline-flex items-center justify-center rounded text-vox-muted hover:text-vox-ink transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
               aria-label="Ações da série"
             >
-              <MoreVertical className="size-4" />
+              <VoxIcon name="more" className="size-4" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuItem onSelect={() => onRename(node)}>
-              <Pencil className="size-3.5 mr-2" />
+              <VoxIcon name="edit" className="size-3.5 mr-2" />
               Renomear
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onCreateUnder(node)}>
-              <FolderPlus className="size-3.5 mr-2" />
-              Nova subpasta
+              <VoxIcon name="folder-plus" className="size-3.5 mr-2" />
+              Nova subsérie
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onMove(node)}>
-              <FolderTree className="size-3.5 mr-2" />
+              <VoxIcon name="tree" className="size-3.5 mr-2" />
               Mover
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -483,7 +475,7 @@ function SeriesBranch({
               onSelect={() => onDelete(node)}
               className="text-vox-destructive focus:text-vox-destructive"
             >
-              <Trash2 className="size-3.5 mr-2" />
+              <VoxIcon name="trash" className="size-3.5 mr-2" />
               Apagar
             </DropdownMenuItem>
           </DropdownMenuContent>

@@ -5,7 +5,7 @@
 // A linguagem muda com o content_type: pregação, palestra ou aula.
 
 import { useState, useTransition } from "react";
-import { Trash2 } from "lucide-react";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -213,7 +213,7 @@ function EngagementCard({
             aria-label="Apagar registro"
             title="Apagar registro"
           >
-            <Trash2 className="size-3.5" />
+            <VoxIcon name="trash" className="size-3.5" />
           </Button>
         </div>
       </header>

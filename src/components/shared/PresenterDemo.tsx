@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 
 interface Slide {
   numero: number;
@@ -119,7 +120,7 @@ export function PresenterDemo() {
             type="button"
             onClick={goPrev}
             disabled={idx === 0}
-            className="vox-mono text-xs uppercase tracking-wider px-3 py-2 rounded-md transition-all disabled:opacity-30"
+            className="inline-flex items-center gap-1.5 vox-mono text-xs uppercase tracking-wider px-3 py-2 rounded-md transition-all disabled:opacity-30"
             style={{
               background: "var(--vox-surface)",
               border: "1px solid var(--vox-whisper)",
@@ -127,13 +128,14 @@ export function PresenterDemo() {
             }}
             aria-label="slide anterior"
           >
-            ← anterior
+            <VoxIcon name="arrow-left" size={14} />
+            anterior
           </button>
           <button
             type="button"
             onClick={goNext}
             disabled={idx === SLIDES.length - 1}
-            className="vox-mono text-xs uppercase tracking-wider px-3 py-2 rounded-md transition-all disabled:opacity-30"
+            className="inline-flex items-center gap-1.5 vox-mono text-xs uppercase tracking-wider px-3 py-2 rounded-md transition-all disabled:opacity-30"
             style={{
               background: "var(--vox-forest)",
               border: "1px solid var(--vox-forest)",
@@ -141,7 +143,8 @@ export function PresenterDemo() {
             }}
             aria-label="próximo slide"
           >
-            próximo →
+            próximo
+            <VoxIcon name="arrow-right" size={14} />
           </button>
         </div>
         <span className="vox-mono text-[10px] uppercase tracking-wider text-vox-muted">

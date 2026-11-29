@@ -12,6 +12,7 @@ import {
 } from "@/lib/bible/versions";
 import { BibleChapterNav } from "@/components/bible/BibleChapterNav";
 import { BibleVerseLine } from "@/components/bible/BibleVerseLine";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 
 export const metadata = { title: "Bíblia" };
 
@@ -79,22 +80,28 @@ export default async function BiblePage({ searchParams }: PageProps) {
           </div>
         </div>
 
-        <BookRail current={book.abbrev} version={versionId} />
+        {/* Mobile: livros recolhidos pra não empurrar o capítulo 70vh abaixo. */}
+        <details className="lg:hidden rounded-lg border border-border">
+          <summary className="cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden px-3 py-2 text-sm flex items-center justify-between gap-2">
+            <span>
+              Livros <span className="text-vox-muted">· {book.name}</span>
+            </span>
+            <VoxIcon name="chevron-down" className="size-4 text-vox-muted" />
+          </summary>
+          <div className="px-2 pb-3">
+            <BookRail current={book.abbrev} version={versionId} />
+          </div>
+        </details>
+        <div className="hidden lg:block">
+          <BookRail current={book.abbrev} version={versionId} />
+        </div>
       </aside>
 
       {/* Capítulo */}
       <main className="min-w-0">
         <header className="flex items-end justify-between gap-4 mb-8 flex-wrap pb-6 border-b border-border">
           <div>
-            <p
-              className="vox-eyebrow"
-              style={{
-                color:
-                  book.testament === "VT"
-                    ? "var(--vox-gold)"
-                    : "var(--vox-forest)",
-              }}
-            >
+            <p className="vox-eyebrow">
               {book.testament === "VT" ? "Antigo Testamento" : "Novo Testamento"}{" "}
               · {book.name}
             </p>
@@ -155,7 +162,10 @@ export default async function BiblePage({ searchParams }: PageProps) {
                 className="group rounded-lg p-4 transition-colors hover:bg-accent/40"
                 style={{ border: "1px solid var(--vox-whisper)" }}
               >
-                <p className="vox-mono text-xs text-vox-muted">← Anterior</p>
+                <p className="inline-flex items-center gap-1 vox-mono text-xs text-vox-muted">
+                  <VoxIcon name="arrow-left" className="size-3.5" />
+                  Anterior
+                </p>
                 <p className="vox-h3 mt-1.5 text-base group-hover:text-vox-forest">
                   {book.name} {safeChapter - 1}
                 </p>
@@ -169,7 +179,10 @@ export default async function BiblePage({ searchParams }: PageProps) {
                 className="group rounded-lg p-4 text-right transition-colors hover:bg-accent/40"
                 style={{ border: "1px solid var(--vox-whisper)" }}
               >
-                <p className="vox-mono text-xs text-vox-muted">Próximo →</p>
+                <p className="inline-flex items-center gap-1 vox-mono text-xs text-vox-muted">
+                  Próximo
+                  <VoxIcon name="arrow-right" className="size-3.5" />
+                </p>
                 <p className="vox-h3 mt-1.5 text-base group-hover:text-vox-forest">
                   {book.name} {safeChapter + 1}
                 </p>

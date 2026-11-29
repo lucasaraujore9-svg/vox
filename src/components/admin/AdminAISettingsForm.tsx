@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import {
   Select,
   SelectContent,
@@ -140,49 +141,57 @@ export function AdminAISettingsForm({ initial }: { initial: AISettings }) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-[1fr_120px_120px_auto] gap-3 items-center text-xs font-medium text-vox-muted uppercase tracking-wider">
-            <div>Modelo</div>
-            <div>Input / 1M</div>
-            <div>Output / 1M</div>
-            <div />
-          </div>
-          {rows.map((r, idx) => (
-            <div
-              key={idx}
-              className="grid grid-cols-[1fr_120px_120px_auto] gap-3 items-center"
-            >
-              <Input
-                value={r.model}
-                onChange={(e) => updateRow(idx, { model: e.target.value })}
-                placeholder="claude-sonnet-5-5"
-                className="vox-mono text-sm"
-              />
-              <Input
-                value={r.input}
-                onChange={(e) => updateRow(idx, { input: e.target.value })}
-                type="number"
-                step="0.01"
-                min="0"
-                className="vox-mono text-sm"
-              />
-              <Input
-                value={r.output}
-                onChange={(e) => updateRow(idx, { output: e.target.value })}
-                type="number"
-                step="0.01"
-                min="0"
-                className="vox-mono text-sm"
-              />
-              <button
-                type="button"
-                onClick={() => removeRow(idx)}
-                className="text-xs text-vox-muted hover:text-vox-destructive px-2"
-                disabled={pending}
-              >
-                Remover
-              </button>
+          {/* Rola na horizontal no celular: 2 colunas de 120px não cabem em 360px. */}
+          <div className="overflow-x-auto">
+            <div className="min-w-[520px] space-y-4">
+              <div className="grid grid-cols-[1fr_120px_120px_auto] gap-3 items-center text-xs font-medium text-vox-muted uppercase tracking-wider">
+                <div>Modelo</div>
+                <div>Input / 1M</div>
+                <div>Output / 1M</div>
+                <div />
+              </div>
+              {rows.map((r, idx) => (
+                <div
+                  key={idx}
+                  className="grid grid-cols-[1fr_120px_120px_auto] gap-3 items-center"
+                >
+                  <Input
+                    value={r.model}
+                    onChange={(e) => updateRow(idx, { model: e.target.value })}
+                    placeholder="claude-sonnet-5-5"
+                    aria-label={`Modelo ${idx + 1}`}
+                    className="vox-mono text-sm"
+                  />
+                  <Input
+                    value={r.input}
+                    onChange={(e) => updateRow(idx, { input: e.target.value })}
+                    aria-label={`Preço de input por 1M tokens, modelo ${idx + 1}`}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="vox-mono text-sm"
+                  />
+                  <Input
+                    value={r.output}
+                    onChange={(e) => updateRow(idx, { output: e.target.value })}
+                    aria-label={`Preço de output por 1M tokens, modelo ${idx + 1}`}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="vox-mono text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeRow(idx)}
+                    className="text-xs text-vox-muted hover:text-vox-destructive px-2"
+                    disabled={pending}
+                  >
+                    Remover
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
           <Button
             type="button"
             variant="outline"
@@ -190,7 +199,8 @@ export function AdminAISettingsForm({ initial }: { initial: AISettings }) {
             onClick={addRow}
             disabled={pending}
           >
-            + Adicionar modelo
+            <VoxIcon name="plus" />
+            Adicionar modelo
           </Button>
         </CardContent>
       </Card>

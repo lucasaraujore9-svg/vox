@@ -10,15 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
-import {
-  Heading2,
-  List,
-  ListOrdered,
-  Minus,
-  Quote,
-  BookMarked,
-  PenLine,
-} from "lucide-react";
+import { VoxIcon, type VoxIconName } from "@/components/brand/VoxIcon";
 import { toast } from "sonner";
 import { findFirstReference } from "@/lib/bible/parser";
 import type { BibleVersionId } from "@/lib/bible/versions";
@@ -29,13 +21,14 @@ interface SlashCommandMenuProps {
   bibleVersion?: BibleVersionId;
 }
 
-type CommandHandler = (editor: Editor) => void | Promise<void>;
+// Retorno ignorado: os comandos do TipTap devolvem boolean, os async devolvem Promise.
+type CommandHandler = (editor: Editor) => unknown;
 
 interface SlashItem {
   id: string;
   label: string;
   description: string;
-  Icon: typeof Heading2;
+  icon: VoxIconName;
   keywords: string[];
   run: CommandHandler;
 }
@@ -46,7 +39,7 @@ function makeItems(bibleVersion: BibleVersionId): SlashItem[] {
       id: "h2",
       label: "Subtítulo",
       description: "Cabeçalho de seção dentro do item",
-      Icon: Heading2,
+      icon: "heading",
       keywords: ["subtitulo", "titulo", "heading", "h2"],
       run: (editor) =>
         editor.chain().focus().toggleHeading({ level: 2 }).run(),
@@ -55,7 +48,7 @@ function makeItems(bibleVersion: BibleVersionId): SlashItem[] {
       id: "quote",
       label: "Citação",
       description: "Bloco de citação estilo escritura",
-      Icon: Quote,
+      icon: "quote",
       keywords: ["citacao", "quote", "citação"],
       run: (editor) => editor.chain().focus().toggleBlockquote().run(),
     },
@@ -63,7 +56,7 @@ function makeItems(bibleVersion: BibleVersionId): SlashItem[] {
       id: "bullet",
       label: "Lista com marcadores",
       description: "Pontos curtos, sem ordem",
-      Icon: List,
+      icon: "list",
       keywords: ["lista", "bullet", "ul", "marcadores"],
       run: (editor) => editor.chain().focus().toggleBulletList().run(),
     },
@@ -71,7 +64,7 @@ function makeItems(bibleVersion: BibleVersionId): SlashItem[] {
       id: "ordered",
       label: "Lista numerada",
       description: "1, 2, 3…",
-      Icon: ListOrdered,
+      icon: "list-ordered",
       keywords: ["lista", "numerada", "ordered", "ol"],
       run: (editor) => editor.chain().focus().toggleOrderedList().run(),
     },
@@ -79,7 +72,7 @@ function makeItems(bibleVersion: BibleVersionId): SlashItem[] {
       id: "hr",
       label: "Separador",
       description: "Linha horizontal de quebra",
-      Icon: Minus,
+      icon: "minus",
       keywords: ["separador", "linha", "hr", "divisor"],
       run: (editor) => {
         // Insere um <hr> como HTML, StarterKit não inclui horizontalRule aqui,
@@ -91,7 +84,7 @@ function makeItems(bibleVersion: BibleVersionId): SlashItem[] {
       id: "prayer",
       label: "Oração",
       description: "Inserir bloco de oração (citação curta)",
-      Icon: PenLine,
+      icon: "pen",
       keywords: ["oracao", "prece", "prayer"],
       run: (editor) => {
         editor
@@ -107,7 +100,7 @@ function makeItems(bibleVersion: BibleVersionId): SlashItem[] {
       id: "verse",
       label: "Versículo bíblico",
       description: "Cola a próxima palavra como referência (ex: João 3:16)",
-      Icon: BookMarked,
+      icon: "book",
       keywords: ["versiculo", "biblia", "passagem", "escritura"],
       run: async (editor) => {
         const ref = window.prompt(
@@ -288,8 +281,7 @@ export function SlashCommandMenu({
     >
       <ul>
         {items.map((item, idx) => {
-          const Icon = item.Icon;
-          return (
+                    return (
             <li key={item.id}>
               <button
                 type="button"
@@ -300,7 +292,7 @@ export function SlashCommandMenu({
                   idx === activeIdx ? "bg-accent" : "hover:bg-accent/60"
                 )}
               >
-                <Icon className="size-4 mt-0.5 shrink-0 text-vox-forest" />
+                <VoxIcon name={item.icon} className="size-4 mt-0.5 shrink-0 text-vox-forest" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-vox-ink">{item.label}</p>
                   <p className="text-xs text-vox-muted line-clamp-1">

@@ -7,18 +7,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Archive,
-  BookMarked,
-  BookOpen,
-  FileText,
-  GraduationCap,
-  Home,
-  Menu,
-  Settings,
-  StickyNote,
-  Upload,
-} from "lucide-react";
-import {
   Sheet,
   SheetContent,
   SheetHeader,
@@ -26,39 +14,35 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { VoxWordmark } from "@/components/brand/VoxWordmark";
+import { VoxIcon } from "@/components/brand/VoxIcon";
+import { NAV_ITEMS, isNavItemActive } from "@/components/shared/AppSidebar";
 import { cn } from "@/lib/utils";
-
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Início", icon: Home },
-  { href: "/sermons", label: "Esboços", icon: FileText },
-  { href: "/notes", label: "Notas", icon: StickyNote },
-  { href: "/sermons?view=arquivo", label: "Arquivados", icon: Archive },
-  { href: "/bible", label: "Bíblia", icon: BookMarked },
-  { href: "/courses", label: "Cursos", icon: GraduationCap },
-  { href: "/study", label: "Estudo", icon: BookOpen },
-  { href: "/import", label: "Importar", icon: Upload },
-  { href: "/settings", label: "Configurações", icon: Settings },
-] as const;
 
 export function MobileNav() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // Lido ao abrir o drawer (window.location), igual à AppSidebar, pra
+  // "Arquivados" e "Esboços" não acenderem juntos.
+  const [isArchiveView, setIsArchiveView] = useState(false);
 
-  function isActive(href: string): boolean {
-    if (pathname === href) return true;
-    if (href === "/dashboard") return false;
-    return pathname.startsWith(href + "/");
+  function handleOpenChange(next: boolean) {
+    if (next) {
+      setIsArchiveView(
+        new URLSearchParams(window.location.search).get("view") === "arquivo"
+      );
+    }
+    setOpen(next);
   }
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetTrigger asChild>
         <button
           type="button"
           aria-label="Abrir menu"
           className="md:hidden p-2 -ml-2 rounded-md hover:bg-accent text-vox-prose hover:text-vox-ink transition-colors"
         >
-          <Menu className="size-5" />
+          <VoxIcon name="menu" className="size-5" />
         </button>
       </SheetTrigger>
       <SheetContent
@@ -81,8 +65,7 @@ export function MobileNav() {
 
         <nav className="flex flex-col gap-0.5 text-sm px-3 mt-4 flex-1 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
-            const active = isActive(item.href);
-            const Icon = item.icon;
+            const active = isNavItemActive(item.href, pathname, isArchiveView);
             return (
               <Link
                 key={item.href}
@@ -95,7 +78,7 @@ export function MobileNav() {
                     : "text-vox-prose hover:text-vox-ink hover:bg-accent/60"
                 )}
               >
-                <Icon className="size-4 shrink-0" />
+                <VoxIcon name={item.icon} className="size-4" />
                 <span>{item.label}</span>
               </Link>
             );

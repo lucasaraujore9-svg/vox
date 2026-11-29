@@ -108,7 +108,7 @@ export function AdminAIUsageTable({
             Quanto cada modelo consumiu no período.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="overflow-x-auto">
           {report.by_model.length === 0 ? (
             <p className="text-sm text-vox-muted">Sem chamadas no período.</p>
           ) : (

@@ -50,7 +50,7 @@ export default function ImportPage() {
     <form onSubmit={handleSubmit} className="max-w-2xl space-y-8">
       <header>
         <p className="vox-eyebrow">Migração</p>
-        <h1 className="vox-h1 mt-3">Importar manuscrito</h1>
+        <h1 className="vox-h1 mt-3">Importar Esboço</h1>
         <p className="vox-body mt-3">
           Traga sermões existentes do Word, do bloco de notas ou de qualquer manuscrito
           antigo. Para o melhor resultado, baixe o modelo VOX abaixo, preencha com seu
@@ -65,7 +65,7 @@ export default function ImportPage() {
             <p className="vox-eyebrow">Recomendado</p>
             <h2 className="vox-h3 mt-2">Modelo de importação</h2>
             <p className="text-sm text-muted-foreground mt-1">
-              Arquivo .txt com instruções e exemplo pronto. Edite e reenviavia.
+              Arquivo .txt com instruções e exemplo pronto. Edite e reenvie.
             </p>
           </div>
           <Button asChild variant="outline" size="sm">
@@ -107,30 +107,13 @@ export default function ImportPage() {
         </Alert>
       ) : null}
 
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          variant={mode === "file" ? "default" : "outline"}
-          onClick={() => setMode("file")}
-        >
-          Upload de arquivo
-        </Button>
-        <Button
-          type="button"
-          variant={mode === "text" ? "default" : "outline"}
-          onClick={() => setMode("text")}
-        >
-          Colar texto
-        </Button>
-      </div>
-
       <div className="space-y-5">
         <div className="space-y-2">
           <Label htmlFor="title">Título</Label>
           <Input
             id="title"
             name="title"
-            placeholder="Como aparecerá no banco"
+            placeholder="Como aparecerá em Esboços"
             required
           />
         </div>
@@ -145,7 +128,7 @@ export default function ImportPage() {
               id="content_type"
               name="content_type"
               defaultValue="sermão"
-              className="w-full h-10 rounded-md border border-input px-3 text-sm bg-card"
+              className="w-full h-8 rounded-lg border border-input px-2.5 text-sm bg-card"
             >
               <option value="sermão">Sermão</option>
               <option value="palestra">Palestra</option>
@@ -154,12 +137,12 @@ export default function ImportPage() {
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="framework">Modelo (estrutura sugerida)</Label>
+          <Label htmlFor="framework">Estrutura sugerida</Label>
           <select
             id="framework"
             name="framework"
             defaultValue="livre"
-            className="w-full h-10 rounded-md border border-input px-3 text-sm bg-card"
+            className="w-full h-8 rounded-lg border border-input px-2.5 text-sm bg-card"
           >
             <option value="livre">Livre, sem estrutura imposta</option>
             <option value="expositivo">Expositivo</option>
@@ -169,6 +152,37 @@ export default function ImportPage() {
             <option value="topico">Tópico</option>
           </select>
         </div>
+      </div>
+
+      {/* Origem do conteúdo: controle segmentado junto do campo que ele troca.
+          Seleção discreta; a única ação cheia da tela é "Importar". */}
+      <div
+        className="inline-flex rounded-md border p-0.5"
+        style={{ borderColor: "var(--vox-whisper)" }}
+        role="group"
+        aria-label="Origem do conteúdo"
+      >
+        {(
+          [
+            ["file", "Upload de arquivo"],
+            ["text", "Colar texto"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={mode === id}
+            onClick={() => setMode(id)}
+            className="text-sm px-3 py-1.5 rounded-sm transition-colors"
+            style={{
+              background: mode === id ? "var(--vox-forest-soft)" : "transparent",
+              color: mode === id ? "var(--vox-forest)" : "var(--vox-prose)",
+              fontWeight: mode === id ? 500 : 400,
+            }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {mode === "file" ? (
@@ -213,7 +227,7 @@ export default function ImportPage() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={
-              "Cole o manuscrito aqui. Para precisão máxima, use as tags VOX:\n\n## Introdução\n@texto_biblico Romanos 5:1-11\n@introducao\nConteúdo da introdução…"
+              "Cole o texto aqui. Para precisão máxima, use as tags VOX:\n\n## Introdução\n@texto_biblico Romanos 5:1-11\n@introducao\nConteúdo da introdução…"
             }
             className="font-mono text-sm"
             required

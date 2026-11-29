@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import type { BibleVersionId } from "@/lib/bible/versions";
 
 interface RandomVerse {
@@ -71,11 +72,13 @@ export function VerseOfTheDay({
         </p>
         <p className="vox-ref mt-3">{canonical}</p>
         <div className="mt-5 flex items-center gap-4 text-sm">
+          {/* Neutro: o acento deste card já é o Gold da referência. */}
           <Link
             href={`/sermons/new?reference=${encoded}`}
-            className="text-vox-forest hover:underline underline-offset-4"
+            className="inline-flex items-center gap-1 font-medium text-vox-ink hover:underline underline-offset-4"
           >
-            Começar sermão a partir deste →
+            Começar sermão a partir deste
+            <VoxIcon name="arrow-right" className="size-3.5" />
           </Link>
           <Link
             href={`/bible?book=${verse.book.abbrev.pt}&chapter=${verse.chapter}`}

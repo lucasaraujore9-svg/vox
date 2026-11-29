@@ -17,7 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal } from "lucide-react";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import {
   updateUserRoleAction,
   updateUserPlanAction,
@@ -36,7 +36,7 @@ const ROLE_LABEL: Record<string, string> = {
 const ROLE_COLOR: Record<string, string> = {
   usuario: "var(--vox-prose)",
   admin: "var(--vox-forest)",
-  super_admin: "var(--vox-gold)",
+  super_admin: "var(--vox-ink)",
 };
 
 const PLAN_LABEL: Record<string, string> = {
@@ -230,7 +230,7 @@ export function AdminUsersTable({ users }: { users: AdminUser[] }) {
                       aria-label="Ações"
                       disabled={pending}
                     >
-                      <MoreHorizontal className="size-4" />
+                      <VoxIcon name="more-horizontal" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">

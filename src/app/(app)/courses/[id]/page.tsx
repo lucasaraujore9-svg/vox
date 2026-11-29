@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -76,7 +77,8 @@ export default async function CourseEditorPage({ params }: PageProps) {
               ))}
               <li>
                 <Button variant="ghost" size="sm" className="text-xs">
-                  + Adicionar objetivo
+                  <VoxIcon name="plus" />
+                  Adicionar objetivo
                 </Button>
               </li>
             </ul>
@@ -86,26 +88,27 @@ export default async function CourseEditorPage({ params }: PageProps) {
         <Separator />
 
         <section>
-          <div className="flex items-center justify-between mb-5">
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
             <div>
               <p className="vox-eyebrow">Currículo</p>
               <h2 className="vox-h2 mt-2 text-2xl">Aulas vinculadas</h2>
             </div>
             <Button variant="outline" size="sm">
-              + Vincular aula existente
+              <VoxIcon name="link" />
+              Vincular aula existente
             </Button>
           </div>
           <ol className="space-y-3">
             {MOCK_LESSONS.map((lesson) => (
               <li
                 key={lesson.order}
-                className="flex items-center gap-4 rounded-lg p-4 bg-card border"
+                className="flex items-center gap-3 sm:gap-4 rounded-lg p-3 sm:p-4 bg-card border"
                 style={{ borderColor: "var(--vox-whisper)" }}
               >
                 <span className="vox-mono text-sm text-vox-muted w-8">
                   {String(lesson.order).padStart(2, "0")}
                 </span>
-                <span className="flex-1">{lesson.title}</span>
+                <span className="flex-1 min-w-0">{lesson.title}</span>
                 <span className="vox-mono text-xs text-vox-muted">
                   {lesson.hours.toLocaleString("pt-BR")}h
                 </span>
@@ -138,16 +141,21 @@ export default async function CourseEditorPage({ params }: PageProps) {
           </CardHeader>
           <CardContent className="space-y-2">
             <Button variant="outline" size="sm" className="w-full justify-start">
+              <VoxIcon name="download" />
               Exportar ementa
             </Button>
             <Button variant="outline" size="sm" className="w-full justify-start">
+              <VoxIcon name="copy" />
               Duplicar curso
             </Button>
+            {/* Destrutiva separada e mais leve, para não competir com as demais. */}
+            <Separator className="my-3" />
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               className="w-full justify-start text-vox-destructive hover:text-vox-destructive"
             >
+              <VoxIcon name="trash" />
               Mover para lixeira
             </Button>
           </CardContent>

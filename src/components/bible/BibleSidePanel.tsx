@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { BookMarked, Clock, Copy, Search } from "lucide-react";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { toast } from "sonner";
 import { findFirstReference } from "@/lib/bible/parser";
 import {
@@ -193,7 +193,7 @@ export function BibleSidePanel({ trigger, defaultReference }: BibleSidePanelProp
       <SheetTrigger asChild>
         {trigger ?? (
           <Button variant="outline" size="sm" aria-label="Abrir Bíblia">
-            <BookMarked className="size-4 sm:mr-1.5" />
+            <VoxIcon name="book" className="size-4" />
             <span className="hidden sm:inline">Bíblia</span>
           </Button>
         )}
@@ -205,14 +205,17 @@ export function BibleSidePanel({ trigger, defaultReference }: BibleSidePanelProp
       >
         <SheetHeader className="px-5 pt-5 pb-3 shrink-0">
           <SheetTitle className="flex items-center gap-2">
-            <BookMarked className="size-4" style={{ color: "var(--vox-gold)" }} />
+            <VoxIcon name="book" className="size-4" style={{ color: "var(--vox-gold)" }} />
             Consulta bíblica
           </SheetTitle>
         </SheetHeader>
 
         <div className="px-5 pb-3 shrink-0">
           <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-vox-muted" />
+            <VoxIcon
+              name="search"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-vox-muted"
+            />
             <Input
               autoFocus
               placeholder="Romanos 5:1—11 · graça · paz…"
@@ -259,7 +262,7 @@ export function BibleSidePanel({ trigger, defaultReference }: BibleSidePanelProp
                   onClick={copyAll}
                   className="text-xs px-2"
                 >
-                  <Copy className="size-3.5 mr-1.5" />
+                  <VoxIcon name="copy" className="size-3.5" />
                   Copiar todos
                 </Button>
               </div>
@@ -286,10 +289,10 @@ export function BibleSidePanel({ trigger, defaultReference }: BibleSidePanelProp
                           `v.${v.number}`
                         )
                       }
-                      className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-vox-muted hover:text-vox-ink"
+                      className="shrink-0 transition-opacity text-vox-muted hover:text-vox-ink pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 focus-visible:opacity-100"
                       aria-label={`Copiar versículo ${v.number}`}
                     >
-                      <Copy className="size-3.5" />
+                      <VoxIcon name="copy" className="size-3.5" />
                     </button>
                   </div>
                 ))}
@@ -346,7 +349,7 @@ export function BibleSidePanel({ trigger, defaultReference }: BibleSidePanelProp
               {history.length > 0 ? (
                 <section>
                   <p className="vox-eyebrow mb-2 flex items-center gap-1.5">
-                    <Clock className="size-3" />
+                    <VoxIcon name="clock" className="size-3" />
                     Recentes
                   </p>
                   <ul className="space-y-1">

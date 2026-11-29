@@ -1,5 +1,5 @@
 // Issue 046, Configurações conectadas ao backend.
-// Tabs: Perfil · Preferências · IA · Modelos · Blocos · Conta
+// Tabs: Perfil · Preferências · IA · Estruturas · Blocos · Conta
 
 import Link from "next/link";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,6 +16,8 @@ import { SettingsPreferencesForm } from "@/components/settings/SettingsPreferenc
 import { SettingsPlanForm } from "@/components/settings/SettingsPlanForm";
 import { SettingsPasswordForm } from "@/components/settings/SettingsPasswordForm";
 import { SettingsDeleteAccount } from "@/components/settings/SettingsDeleteAccount";
+import { Button } from "@/components/ui/button";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Configurações" };
@@ -92,14 +94,22 @@ export default async function SettingsPage() {
       </header>
 
       <Tabs defaultValue="profile" className="gap-8">
-        <TabsList variant="line" className="w-full justify-start gap-2 border-b">
-          <TabsTrigger value="profile">Perfil</TabsTrigger>
-          <TabsTrigger value="preferences">Preferências</TabsTrigger>
-          <TabsTrigger value="plan">Meu plano</TabsTrigger>
-          <TabsTrigger value="frameworks">Modelos</TabsTrigger>
-          <TabsTrigger value="blocks">Blocos</TabsTrigger>
-          <TabsTrigger value="account">Conta</TabsTrigger>
-        </TabsList>
+        {/* Seis abas não cabem em 360px: rolam na horizontal em vez de
+            apertar. O wrapper rola (e não a lista) para não cortar o
+            sublinhado da aba ativa. */}
+        <div className="-mx-1 overflow-x-auto px-1 pb-1">
+          <TabsList
+            variant="line"
+            className="w-full min-w-max justify-start gap-2 border-b"
+          >
+            <TabsTrigger value="profile">Perfil</TabsTrigger>
+            <TabsTrigger value="preferences">Preferências</TabsTrigger>
+            <TabsTrigger value="plan">Meu plano</TabsTrigger>
+            <TabsTrigger value="frameworks">Estruturas</TabsTrigger>
+            <TabsTrigger value="blocks">Blocos</TabsTrigger>
+            <TabsTrigger value="account">Conta</TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="profile" className="space-y-5">
           <SettingsProfileForm
@@ -123,7 +133,7 @@ export default async function SettingsPage() {
         <TabsContent value="frameworks" className="space-y-5">
           <div>
             <p className="vox-eyebrow">Biblioteca</p>
-            <h2 className="vox-h2 mt-2 text-2xl">Modelos homiléticos</h2>
+            <h2 className="vox-h2 mt-2 text-2xl">Estruturas homiléticas</h2>
             <p className="vox-body mt-3 max-w-2xl">
               Seis estruturas testadas no púlpito. Cada uma é uma postura, não
               uma fórmula. Escolha conforme o texto, a congregação e o momento.
@@ -141,16 +151,12 @@ export default async function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-vox-prose">
-                Acesse a configuração detalhada em{" "}
-                <Link
-                  href="/settings/blocks"
-                  className="text-vox-forest underline underline-offset-4 hover:no-underline"
-                >
+              <Button asChild variant="outline">
+                <Link href="/settings/blocks">
+                  <VoxIcon name="palette" />
                   Configuração de cores
                 </Link>
-                .
-              </p>
+              </Button>
             </CardContent>
           </Card>
         </TabsContent>
@@ -164,16 +170,12 @@ export default async function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-vox-prose">
-                Gerencie suas chaves em{" "}
-                <Link
-                  href="/settings/api"
-                  className="text-vox-forest underline underline-offset-4 hover:no-underline"
-                >
+              <Button asChild variant="outline">
+                <Link href="/settings/api">
+                  <VoxIcon name="link" />
                   Chaves de API
                 </Link>
-                .
-              </p>
+              </Button>
             </CardContent>
           </Card>
           <SettingsPasswordForm />

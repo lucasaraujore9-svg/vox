@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { VoxWordmark } from "@/components/brand/VoxWordmark";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { RegisterForm } from "@/components/auth/RegisterForm";
 import { InteractiveEditorDemo } from "@/components/shared/InteractiveEditorDemo";
 import { PresenterDemo } from "@/components/shared/PresenterDemo";
@@ -49,7 +50,7 @@ function SiteHeader() {
             href="#porque"
             className="hidden md:inline px-3 py-1.5 text-vox-prose hover:text-vox-ink transition-colors"
           >
-            Modelos
+            Estruturas
           </Link>
           <Link
             href="#exegese"
@@ -435,7 +436,7 @@ function Apresentador() {
           <PresenterDemo />
         </div>
 
-        <div className="mt-10 grid sm:grid-cols-3 gap-5">
+        <div className="mt-10 grid sm:grid-cols-[1.3fr_1fr_1fr] gap-5">
           <ModoCard
             etiqueta="Modo 1"
             nome="Apresentador"
@@ -656,11 +657,14 @@ function Faq() {
                     {item.q}
                   </span>
                   <span
-                    aria-hidden
-                    className="vox-mono text-xl shrink-0 transition-transform group-open:rotate-45"
-                    style={{ color: "var(--vox-forest)", lineHeight: 1 }}
+                    className="shrink-0 mt-0.5"
+                    style={{ color: "var(--vox-forest)" }}
                   >
-                    +
+                    <VoxIcon
+                      name="plus"
+                      size={18}
+                      className="transition-transform group-open:rotate-45"
+                    />
                   </span>
                 </summary>
                 <p className="mt-4 max-w-2xl text-[15px] text-vox-prose leading-relaxed">
@@ -887,7 +891,7 @@ function SiteFooter() {
         </div>
         <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-vox-prose">
           <Link href="#porque" className="hover:text-vox-ink">
-            Modelos
+            Estruturas
           </Link>
           <Link href="#exegese" className="hover:text-vox-ink">
             Exegese

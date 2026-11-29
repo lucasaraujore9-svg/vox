@@ -289,6 +289,7 @@ export async function updateSermonMetaAction(
   if (error) return { ok: false, error: error.message };
 
   revalidatePath(`/sermons/${id}`);
+  revalidatePath("/sermons");
   return { ok: true };
 }
 

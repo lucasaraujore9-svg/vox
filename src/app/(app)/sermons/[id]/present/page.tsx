@@ -114,7 +114,6 @@ export default async function PresentPage({ params, searchParams }: PageProps) {
   if (isSlides && slides) {
     return (
       <SlideProjection
-        title={sermon.title}
         slides={slides}
         backHref={backHref}
       />

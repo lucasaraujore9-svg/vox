@@ -3,7 +3,7 @@
 // Dialog pra criar novo usuário direto. Usa createUserAction.
 // Aceita prefill (vindo da página de interesses).
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -16,6 +16,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -91,7 +92,12 @@ export function CreateUserDialog({
     password: string;
   } | null>(null);
 
-  useEffect(() => {
+  // Reseta o form só na transição fechado -> aberto (ajuste de estado no
+  // render, sem effect). Antes o effect dependia de `prefill`, que chega
+  // como objeto novo a cada render do pai e zerava a tela de credenciais.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (open) {
       setEmail(prefill?.email ?? "");
       setName(prefill?.name ?? "");
@@ -101,7 +107,7 @@ export function CreateUserDialog({
       setError(null);
       setCreated(null);
     }
-  }, [open, prefill]);
+  }
 
   function handleSubmit() {
     setError(null);
@@ -140,7 +146,10 @@ export function CreateUserDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {trigger ?? (
         <DialogTrigger asChild>
-          <Button size="lg">+ Novo usuário</Button>
+          <Button size="lg">
+            <VoxIcon name="plus" />
+            Novo usuário
+          </Button>
         </DialogTrigger>
       )}
       <DialogContent className="sm:max-w-md">

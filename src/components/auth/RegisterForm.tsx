@@ -4,7 +4,7 @@
 // está desligado. O super admin vê os interesses em /admin e libera quem
 // julgar conveniente.
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,18 +28,21 @@ function SubmitButton() {
   );
 }
 
-function FieldError({ message }: { message?: string }) {
+function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
-  return <p className="text-xs text-vox-destructive">{message}</p>;
+  return (
+    <p id={id} className="text-xs text-vox-destructive">
+      {message}
+    </p>
+  );
 }
 
 export function RegisterForm({ className }: { className?: string }) {
   const [state, formAction] = useActionState(submitInterestAction, initialState);
-  const [submitted, setSubmitted] = useState(false);
-
-  useEffect(() => {
-    if (state.ok) setSubmitted(true);
-  }, [state.ok]);
+  // "Enviar outro interesse" guarda o estado dispensado; um novo envio
+  // devolve outro objeto de estado e a confirmação volta a aparecer.
+  const [dismissed, setDismissed] = useState<InterestState | null>(null);
+  const submitted = state.ok && state !== dismissed;
 
   if (submitted) {
     return (
@@ -65,7 +68,7 @@ export function RegisterForm({ className }: { className?: string }) {
         </div>
         <button
           type="button"
-          onClick={() => setSubmitted(false)}
+          onClick={() => setDismissed(state)}
           className="text-sm text-vox-prose hover:text-vox-ink underline-offset-4 hover:underline w-full"
         >
           Enviar outro interesse
@@ -105,8 +108,9 @@ export function RegisterForm({ className }: { className?: string }) {
           required
           placeholder="Como podemos te chamar"
           aria-invalid={Boolean(state.fieldErrors?.name)}
+          aria-describedby={state.fieldErrors?.name ? "name-error" : undefined}
         />
-        <FieldError message={state.fieldErrors?.name} />
+        <FieldError id="name-error" message={state.fieldErrors?.name} />
       </div>
 
       <div className="space-y-2">
@@ -119,8 +123,9 @@ export function RegisterForm({ className }: { className?: string }) {
           required
           placeholder="seu@email.com"
           aria-invalid={Boolean(state.fieldErrors?.email)}
+          aria-describedby={state.fieldErrors?.email ? "email-error" : undefined}
         />
-        <FieldError message={state.fieldErrors?.email} />
+        <FieldError id="email-error" message={state.fieldErrors?.email} />
       </div>
 
       <div className="space-y-2">
@@ -139,8 +144,9 @@ export function RegisterForm({ className }: { className?: string }) {
           required
           placeholder="(11) 91234-5678"
           aria-invalid={Boolean(state.fieldErrors?.phone)}
+          aria-describedby={state.fieldErrors?.phone ? "phone-error" : undefined}
         />
-        <FieldError message={state.fieldErrors?.phone} />
+        <FieldError id="phone-error" message={state.fieldErrors?.phone} />
       </div>
 
       <div className="space-y-2">

@@ -28,7 +28,8 @@ export function FrameworkPicker({
   }
 
   return (
-    <div className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4", className)}>
+    // Duas colunas: 6 frameworks em 3 por linha viravam cards iguais em fila.
+    <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-4", className)}>
       {VOX_FRAMEWORKS.map((fw) => {
         const selected = fw.id === current;
         const accent = `var(--vox-fw-${fw.id})`;

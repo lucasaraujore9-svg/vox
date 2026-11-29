@@ -3,6 +3,7 @@
 // · Cursos & Estudo · Offline · Conta & dados · Tecla de atalho.
 
 import Link from "next/link";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
@@ -33,7 +34,7 @@ const SECTIONS: Section[] = [
         a: (
           <p>
             VOX é uma ferramenta pastoral pra preparar, entregar e arquivar
-            sermões, palestras e aulas. O diferencial são os modelos
+            sermões, palestras e aulas. O diferencial são as estruturas
             homiléticos, templates guiados que ajudam você a estruturar a
             comunicação sem ter que partir do zero.
           </p>
@@ -46,7 +47,7 @@ const SECTIONS: Section[] = [
             Vá em <Link href="/sermons" className="text-vox-forest underline-offset-4 hover:underline">Esboços</Link>{" "}
             e clique em <strong>Novo</strong>. Escolha o tipo de conteúdo
             (sermão, palestra ou aula), o formato (esboço ou apresentação) e
-            um modelo homilético. O editor abre pronto pra você começar.
+            uma estrutura homilética. O editor abre pronto pra você começar.
           </p>
         ),
       },
@@ -125,38 +126,38 @@ const SECTIONS: Section[] = [
   },
   {
     id: "frameworks",
-    title: "Modelos",
+    title: "Estruturas",
     items: [
       {
-        q: "O que são modelos homiléticos?",
+        q: "O que são estruturas homiléticas?",
         a: (
           <p>
-            São modelos consagrados de estrutura de pregação: Expositivo,
+            São formas consagradas de estruturar a pregação: Expositivo,
             Textual, Narrativo, Temático, Tópico e Livre. Cada um sugere
             uma sequência de blocos e dicas pra você não esquecer movimentos
             importantes. Veja{" "}
             <Link href="/settings/frameworks" className="text-vox-forest underline-offset-4 hover:underline">
-              Configurações → Modelos
+              Configurações → Estruturas
             </Link>{" "}
             pra ler o que cada um propõe.
           </p>
         ),
       },
       {
-        q: "Posso mudar o modelo depois de começar?",
+        q: "Posso mudar a estrutura depois de começar?",
         a: (
           <p>
-            Pode. Abra o menu de ações (...) no topo do editor e escolha
-            <em> Trocar modelo</em>. O conteúdo dos blocos é preservado,
-            apenas os rótulos e dicas mudam.
+            Hoje não. A estrutura é escolhida ao criar o esboço. Para usar
+            outra, crie um esboço novo com ela e copie os trechos que quiser
+            manter.
           </p>
         ),
       },
       {
-        q: "E se eu quiser pregar sem modelo?",
+        q: "E se eu quiser pregar sem estrutura?",
         a: (
           <p>
-            Use o modelo <strong>Livre</strong>. Ele oferece os blocos
+            Use a estrutura <strong>Livre</strong>. Ela oferece os blocos
             disponíveis sem prescrever uma sequência. Útil pra mensagens
             curtas, devocionais ou quando você já tem estrutura própria.
           </p>
@@ -371,8 +372,8 @@ const SECTIONS: Section[] = [
         q: "Como apago minha conta?",
         a: (
           <p>
-            Hoje, peça a um administrador. Vai ser auto-serviço quando o
-            recurso estiver disponível em <em>Configurações → Conta</em>.
+            Em <em>Configurações → Conta</em>, no fim da página. A exclusão é
+            imediata e apaga seus esboços, notas e arquivos.
           </p>
         ),
       },
@@ -418,7 +419,7 @@ export default function HelpPage() {
     <div className="space-y-12 max-w-3xl">
       <header>
         <p className="vox-eyebrow">Ajuda</p>
-        <h1 className="vox-h1 mt-3">Como usar o VOX</h1>
+        <h1 className="vox-h1 mt-3">Como Usar o VOX</h1>
         <p className="vox-body mt-3">
           Tudo o que você precisa saber pra preparar, entregar e arquivar
           mensagens com o VOX. Se algo aqui não responder, fale com quem
@@ -465,12 +466,11 @@ export default function HelpPage() {
               >
                 <summary className="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none hover:bg-accent/30 transition-colors">
                   <span className="font-medium text-sm">{item.q}</span>
-                  <span
-                    className="vox-mono text-xs text-vox-muted shrink-0 transition-transform group-open:rotate-45"
-                    aria-hidden
-                  >
-                    +
-                  </span>
+                  <VoxIcon
+                    name="plus"
+                    size={14}
+                    className="text-vox-muted transition-transform group-open:rotate-45"
+                  />
                 </summary>
                 <div
                   className="px-5 pb-5 vox-body text-sm space-y-2 text-vox-prose"

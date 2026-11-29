@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import {
   Card,
   CardContent,
@@ -162,7 +163,11 @@ export function ApiKeysManager({ initialKeys }: { initialKeys: ApiKeySummary[] }
               </div>
             </div>
             <div className="flex justify-end">
-              <Button type="submit" disabled={pending || name.trim().length === 0}>
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={pending || name.trim().length === 0}
+              >
                 {pending ? "Gerando…" : "Gerar chave"}
               </Button>
             </div>
@@ -185,6 +190,7 @@ export function ApiKeysManager({ initialKeys }: { initialKeys: ApiKeySummary[] }
             </p>
             <div className="flex flex-wrap gap-3">
               <Button type="button" onClick={() => copy(created.plaintext)}>
+                <VoxIcon name="copy" />
                 Copiar chave
               </Button>
               <Button type="button" variant="ghost" onClick={() => setCreated(null)}>

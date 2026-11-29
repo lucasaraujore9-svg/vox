@@ -22,14 +22,14 @@ const OPTIONS: readonly TypeOption[] = [
     label: "Folha em branco",
     tagline: "Escrita corrida",
     description:
-      "Página em branco, sem modelo e sem blocos. Escreva como num editor de texto comum. Pode inserir tópicos se quiser estruturar depois.",
+      "Página em branco, sem estrutura e sem blocos. Escreva como num editor de texto comum. Pode inserir tópicos se quiser estruturar depois.",
   },
   {
     id: "esboço",
     label: "Esboço guia",
     tagline: "Manuscrito por blocos",
     description:
-      "Escreva o sermão em blocos estruturados por um modelo homilético: texto bíblico, contexto, pontos, aplicação.",
+      "Escreva o sermão em blocos de uma estrutura homilética: texto bíblico, contexto, pontos, aplicação.",
   },
   {
     id: "apresentação",
@@ -64,14 +64,17 @@ export function TypePicker({
   }
 
   return (
-    <div className={cn("grid sm:grid-cols-2 lg:grid-cols-3 gap-4", className)}>
-      {OPTIONS.map((option) => {
+    // Bento assimétrico (nunca 3 cards iguais em linha): o primeiro ocupa a
+    // largura toda, os outros dois dividem a linha de baixo.
+    <div className={cn("grid sm:grid-cols-2 gap-4", className)}>
+      {OPTIONS.map((option, idx) => {
         const selected = option.id === current;
         return (
           <label
             key={option.id}
             className={cn(
-              "relative cursor-pointer rounded-xl p-6 transition-all bg-card border"
+              "relative cursor-pointer rounded-xl p-6 transition-all bg-card border",
+              idx === 0 && "sm:col-span-2"
             )}
             style={{
               borderColor: selected ? "var(--vox-forest)" : "var(--vox-whisper)",

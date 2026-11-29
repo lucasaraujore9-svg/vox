@@ -1,7 +1,6 @@
 // Lista de sermões/palestras/aulas de um usuário, visualização admin.
 
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import type { AdminUserSermon } from "@/lib/admin/queries";
 
 const FRAMEWORK_LABEL: Record<string, string> = {
@@ -18,7 +17,6 @@ const CONTENT_TYPE_LABEL: Record<string, string> = {
   palestra: "Palestra",
   aula: "Aula",
 };
-
 
 function formatDate(iso: string): string {
   try {
@@ -55,7 +53,7 @@ export function AdminUserSermonsList({
       className="rounded-xl border bg-card overflow-x-auto"
       style={{ borderColor: "var(--vox-whisper)" }}
     >
-      <table className="w-full text-sm min-w-[760px]">
+      <table className="w-full text-sm min-w-[680px]">
         <thead
           className="text-xs text-vox-muted vox-mono uppercase"
           style={{ borderBottom: "1px solid var(--vox-whisper)" }}
@@ -65,7 +63,6 @@ export function AdminUserSermonsList({
             <th className="text-left px-5 py-3">Tipo</th>
             <th className="text-left px-5 py-3">Framework</th>
             <th className="text-left px-5 py-3">Referência</th>
-            <th className="text-left px-5 py-3">Status</th>
             <th className="text-right px-5 py-3">Palavras</th>
             <th className="text-left px-5 py-3">Atualizado</th>
           </tr>
@@ -96,23 +93,6 @@ export function AdminUserSermonsList({
               </td>
               <td className="px-5 py-3 vox-mono text-xs text-vox-prose">
                 {s.bible_ref ?? "—"}
-              </td>
-              <td className="px-5 py-3">
-                <Badge
-                  variant="outline"
-                  className="text-xs font-normal"
-                  style={{
-                    borderColor:
-                      s.status === "pronto"
-                        ? "var(--vox-forest)"
-                        : "var(--vox-prose)",
-                    color:
-                      s.status === "pronto"
-                        ? "var(--vox-forest)"
-                        : "var(--vox-prose)",
-                  }}
-                >
-                </Badge>
               </td>
               <td className="px-5 py-3 vox-mono text-xs text-right text-vox-muted">
                 {s.word_count.toLocaleString("pt-BR")}

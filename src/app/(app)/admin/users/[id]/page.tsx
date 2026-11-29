@@ -12,6 +12,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import {
   isCurrentUserAdmin,
   getAdminUserDetail,
@@ -49,9 +50,10 @@ export default async function AdminUserDetailPage({ params }: PageProps) {
         <div className="flex items-center gap-2 text-sm">
           <Link
             href="/admin/users"
-            className="text-vox-muted hover:underline underline-offset-4"
+            className="inline-flex items-center gap-1.5 text-vox-muted hover:underline underline-offset-4"
           >
-            ← Usuários
+            <VoxIcon name="arrow-left" size={14} />
+            Usuários
           </Link>
         </div>
         <p className="vox-eyebrow">Administração</p>
@@ -78,7 +80,7 @@ export default async function AdminUserDetailPage({ params }: PageProps) {
         ) : null}
       </header>
 
-      <section className="grid gap-5 md:grid-cols-3">
+      <section className="grid gap-5 md:grid-cols-[1fr_1.3fr_1fr]">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="vox-mono text-[10px] uppercase tracking-wider text-vox-muted">

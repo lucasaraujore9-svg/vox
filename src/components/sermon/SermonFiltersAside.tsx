@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { SlidersHorizontal } from "lucide-react";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -102,7 +102,7 @@ function FiltersContent({ filters, series }: Props) {
       </div>
 
       <div>
-        <p className="vox-eyebrow mb-3">Modelo</p>
+        <p className="vox-eyebrow mb-3">Estrutura</p>
         <div className="flex flex-wrap gap-2">
           {VOX_FRAMEWORKS.map((fw) => {
             const active = filters.framework === fw.id;
@@ -179,7 +179,7 @@ export function SermonFiltersAside(props: Props) {
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
             <Button variant="outline" size="sm" className="gap-2">
-              <SlidersHorizontal className="size-4" />
+              <VoxIcon name="sliders" className="size-4" />
               Filtros
               {activeCount > 0 ? (
                 <span

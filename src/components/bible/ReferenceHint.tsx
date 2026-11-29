@@ -18,6 +18,7 @@ import {
 import { useBibleReference } from "@/hooks/useBibleReference";
 import { BIBLE_VERSIONS, type BibleVersionId } from "@/lib/bible/versions";
 import { cn } from "@/lib/utils";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 
 interface ReferenceHintProps {
   canonical: string;
@@ -59,7 +60,7 @@ export function ReferenceHint({
         border: "1px solid rgba(180,83,9,0.25)",
       }}
     >
-      <span aria-hidden>📖</span>
+      <VoxIcon name="book" className="size-3.5" />
       <span className="vox-mono font-medium">{canonical}</span>
 
       {loading ? (
@@ -109,11 +110,12 @@ export function ReferenceHint({
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="vox-mono text-[10px] px-1.5 py-0.5 rounded-full border border-current opacity-70 hover:opacity-100"
+            className="inline-flex items-center gap-0.5 vox-mono text-[10px] px-1.5 py-0.5 rounded-full border border-current opacity-70 hover:opacity-100"
             aria-label="Trocar versão"
             title={`Versão: ${chosenAbbrev}`}
           >
-            {chosenAbbrev} ▾
+            {chosenAbbrev}
+            <VoxIcon name="chevron-down" className="size-2.5" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
@@ -133,10 +135,11 @@ export function ReferenceHint({
         <button
           type="button"
           onClick={() => onInsert(canonical, fullText, chosenVersion)}
-          className="hover:underline underline-offset-2 font-medium ml-1"
+          className="inline-flex items-center gap-0.5 hover:underline underline-offset-2 font-medium ml-1"
           aria-label="Inserir como bloco de texto bíblico"
         >
-          + Inserir
+          <VoxIcon name="plus" className="size-3" />
+          Inserir
         </button>
       ) : null}
 
@@ -144,10 +147,10 @@ export function ReferenceHint({
         <button
           type="button"
           onClick={onDismiss}
-          className="opacity-50 hover:opacity-100 ml-0.5"
+          className="inline-flex items-center opacity-50 hover:opacity-100 ml-0.5"
           aria-label="Dispensar"
         >
-          ×
+          <VoxIcon name="x" className="size-3" />
         </button>
       ) : null}
     </div>

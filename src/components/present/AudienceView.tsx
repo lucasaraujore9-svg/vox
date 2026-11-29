@@ -1,11 +1,12 @@
 "use client";
 
-// Janela da audiência (popup aberto pelo apresentador).
+// Janela da projeção (popup aberto pelo apresentador).
 // Renderiza o slide ou sessão atual em fullscreen, escuta o BroadcastChannel
-// pra navegar e mostra um botão "Entrar em tela cheia" no canto.
+// pra navegar e mostra um botão "Tela cheia" no canto.
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { openChannel, postMessage } from "@/lib/presenter/channel";
 import {
   VOX_BLOCK_TYPES,
@@ -22,6 +23,7 @@ import {
   type PresentSurface,
 } from "@/lib/presenter/theme";
 import { stripHtml } from "@/lib/editor/html";
+import { useWakeLock } from "@/components/present/present-screen";
 
 const VISIBLE_TYPES = new Set<BlockTypeId>(
   VOX_BLOCK_TYPES.filter((b) => b.visibleInPresentation).map((b) => b.id)
@@ -87,19 +89,7 @@ export function AudienceView({
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
-  // Wake lock
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null;
-    void (async () => {
-      try {
-        if ("wakeLock" in navigator)
-          lock = await navigator.wakeLock.request("screen");
-      } catch {
-        // sem suporte
-      }
-    })();
-    return () => void lock?.release().catch(() => { });
-  }, []);
+  useWakeLock();
 
   async function enterFullscreen() {
     try {
@@ -122,10 +112,15 @@ export function AudienceView({
       {!isFullscreen ? (
         <header className="absolute top-3 right-3 z-10 flex items-center gap-2">
           <span
-            className="vox-mono text-xs opacity-50 px-3 py-1.5 rounded-full"
+            className="vox-mono text-xs opacity-50 px-3 py-1.5 rounded-full inline-flex items-center gap-2"
             style={{ background: "rgba(255,255,255,0.05)" }}
           >
-            {connected ? "● Audiência conectada" : "○ Aguardando…"}
+            <span
+              aria-hidden
+              className="inline-block size-1.5 rounded-full"
+              style={connected ? { background: "currentColor" } : { border: "1px solid currentColor" }}
+            />
+            {connected ? "Projeção conectada" : "Aguardando…"}
           </span>
           <Button
             onClick={enterFullscreen}
@@ -133,7 +128,8 @@ export function AudienceView({
             variant="outline"
             className="text-current border-white/20 hover:bg-white/10"
           >
-            Entrar em tela cheia
+            <VoxIcon name="fullscreen" />
+            Tela cheia
           </Button>
         </header>
       ) : null}

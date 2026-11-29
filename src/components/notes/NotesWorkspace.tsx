@@ -14,18 +14,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Archive,
-  ArchiveRestore,
-  ChevronLeft,
-  FileText,
-  MoreHorizontal,
-  Pin,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
+import Link from "next/link";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { toast } from "sonner";
 import { RichTextItem } from "@/components/editor/RichTextItem";
 import {
@@ -77,25 +67,46 @@ export function NotesWorkspace({
   // Auto-save: por nota selecionada, dispara updateNoteAction com debounce
   const [draftTitle, setDraftTitle] = useState(selected?.title ?? "");
   const [draftContent, setDraftContent] = useState(selected?.content ?? "");
-  const [savingStatus, setSavingStatus] = useState<"idle" | "saving" | "saved">(
+  const [savingStatus, setSavingStatus] = useState<"idle" | "saved" | "error">(
     "idle"
   );
 
-  useEffect(() => {
-    if (!selected) {
-      setDraftTitle("");
-      setDraftContent("");
-      return;
-    }
-    setDraftTitle(selected.title);
-    setDraftContent(selected.content);
+  // Ao trocar de nota, recarrega o rascunho. Feito no render (não em effect)
+  // para não pintar um frame com o texto da nota anterior.
+  const [syncedId, setSyncedId] = useState<string | null>(selected?.id ?? null);
+  if ((selected?.id ?? null) !== syncedId) {
+    setSyncedId(selected?.id ?? null);
+    setDraftTitle(selected?.title ?? "");
+    setDraftContent(selected?.content ?? "");
     setSavingStatus("idle");
-  }, [selected?.id]); // só ao trocar de nota
+  }
+
+  // "Salvando…" é derivado: há rascunho diferente do que está salvo.
+  const dirty =
+    !!selected &&
+    (draftTitle !== selected.title || draftContent !== selected.content);
+  const savingLabel =
+    savingStatus === "error"
+      ? "Não foi possível salvar"
+      : dirty
+        ? "Salvando…"
+        : savingStatus === "saved"
+          ? "Salvo"
+          : "";
+
+  function editTitle(value: string) {
+    setDraftTitle(value);
+    setSavingStatus("idle");
+  }
+
+  function editContent(value: string) {
+    setDraftContent(value);
+    setSavingStatus("idle");
+  }
 
   useEffect(() => {
     if (!selected) return;
     if (draftTitle === selected.title && draftContent === selected.content) return;
-    setSavingStatus("saving");
     const timer = setTimeout(async () => {
       const result = await updateNoteAction({
         id: selected.id,
@@ -118,7 +129,7 @@ export function NotesWorkspace({
         setSavingStatus("saved");
       } else {
         toast.error("Falha ao salvar nota", { description: result.error });
-        setSavingStatus("idle");
+        setSavingStatus("error");
       }
     }, AUTOSAVE_DELAY);
     return () => clearTimeout(timer);
@@ -201,7 +212,7 @@ export function NotesWorkspace({
       toast.error("Erro ao promover", { description: result.error });
       return;
     }
-    toast.success("Nota virou manuscrito", {
+    toast.success("Nota virou esboço", {
       description: "Você foi levado pro editor.",
     });
     router.push(`/sermons/${result.data?.sermonId}`);
@@ -238,7 +249,11 @@ export function NotesWorkspace({
       >
         <div className="p-3 border-b" style={{ borderColor: "var(--vox-whisper)" }}>
           <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-vox-muted" />
+            <VoxIcon
+              name="search"
+              size={14}
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-vox-muted"
+            />
             <Input
               placeholder="Buscar nas notas…"
               value={searchTerm}
@@ -246,15 +261,18 @@ export function NotesWorkspace({
               className="pl-8 h-9 text-sm"
             />
           </div>
-          <Button
-            size="sm"
-            onClick={newNote}
-            disabled={pending}
-            className="w-full mt-2 justify-start"
-          >
-            <Plus className="size-4 mr-1.5" />
-            {pending ? "Criando…" : "Nova nota"}
-          </Button>
+          {/* No arquivo não se cria nota: ela nasceria ativa e sumiria da lista. */}
+          {!archivedView ? (
+            <Button
+              size="sm"
+              onClick={newNote}
+              disabled={pending}
+              className="w-full mt-2 justify-start"
+            >
+              <VoxIcon name="plus" className="mr-1.5" />
+              {pending ? "Criando…" : "Nova nota"}
+            </Button>
+          ) : null}
         </div>
 
         <div className="flex-1 overflow-y-auto">
@@ -285,9 +303,11 @@ export function NotesWorkspace({
                     >
                       <div className="flex items-center gap-1.5">
                         {note.pinned ? (
-                          <Pin
-                            className="size-3 shrink-0 fill-current"
-                            style={{ color: "var(--vox-gold)" }}
+                          <VoxIcon
+                            name="pin"
+                            size={12}
+                            label="Fixada"
+                            className="fill-current text-vox-forest"
                           />
                         ) : null}
                         <p className="font-medium text-sm truncate flex-1">
@@ -308,25 +328,18 @@ export function NotesWorkspace({
           )}
         </div>
 
+        {/* Na vista de arquivo, a volta fica no cabeçalho da página. */}
         {!archivedView ? (
-          <div className="p-3 border-t" style={{ borderColor: "var(--vox-whisper)" }}>
-            <a
+          <div className="border-t" style={{ borderColor: "var(--vox-whisper)" }}>
+            <Link
               href="/notes?view=arquivo"
-              className="text-xs text-vox-muted hover:text-vox-ink vox-mono"
+              className="flex items-center justify-between gap-2 px-3 py-3 text-xs text-vox-muted hover:text-vox-ink vox-mono"
             >
-              Arquivadas →
-            </a>
+              Arquivadas
+              <VoxIcon name="chevron-right" size={14} />
+            </Link>
           </div>
-        ) : (
-          <div className="p-3 border-t" style={{ borderColor: "var(--vox-whisper)" }}>
-            <a
-              href="/notes"
-              className="text-xs text-vox-muted hover:text-vox-ink vox-mono"
-            >
-              ← Voltar pras ativas
-            </a>
-          </div>
-        )}
+        ) : null}
       </aside>
 
       {/* Editor */}
@@ -345,15 +358,15 @@ export function NotesWorkspace({
               <button
                 type="button"
                 onClick={() => setShowOnMobile("list")}
-                className="md:hidden text-vox-muted hover:text-vox-ink flex items-center gap-1 text-sm"
+                className="md:hidden -ml-1 py-2 pr-2 text-vox-muted hover:text-vox-ink flex items-center gap-1 text-sm"
               >
-                <ChevronLeft className="size-4" />
+                <VoxIcon name="chevron-left" />
                 Lista
               </button>
               <div className="flex-1 min-w-0">
                 <Input
                   value={draftTitle}
-                  onChange={(e) => setDraftTitle(e.target.value)}
+                  onChange={(e) => editTitle(e.target.value)}
                   placeholder="Título da nota"
                   className="border-0 px-0 focus-visible:ring-0 bg-transparent h-auto py-0.5"
                   style={{
@@ -369,53 +382,52 @@ export function NotesWorkspace({
                   className="vox-mono text-[10px] hidden sm:inline"
                   style={{
                     color:
-                      savingStatus === "saving"
+                      dirty
                         ? "var(--vox-prose)"
                         : "var(--vox-muted)",
                   }}
                 >
-                  {savingStatus === "saving"
-                    ? "Salvando…"
-                    : savingStatus === "saved"
-                      ? "Salvo"
-                      : ""}
+                  {savingLabel}
                 </span>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => togglePin(selected)}
                   aria-label={selected.pinned ? "Desafixar" : "Fixar"}
-                  className="px-2"
+                  aria-pressed={selected.pinned}
+                  className={cn("px-2", selected.pinned && "text-vox-forest")}
                 >
-                  <Pin
-                    className={cn(
-                      "size-4",
-                      selected.pinned && "fill-current"
-                    )}
-                    style={selected.pinned ? { color: "var(--vox-gold)" } : undefined}
+                  <VoxIcon
+                    name="pin"
+                    className={cn(selected.pinned && "fill-current")}
                   />
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" className="px-2">
-                      <MoreHorizontal className="size-4" />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="px-2"
+                      aria-label="Mais ações"
+                    >
+                      <VoxIcon name="more-horizontal" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
                     <DropdownMenuItem onSelect={() => promote(selected)}>
-                      <Sparkles className="size-4 mr-2" />
-                      Promover pra manuscrito
+                      <VoxIcon name="file-plus" className="mr-2" />
+                      Promover pra esboço
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => archive(selected)}>
                       {selected.archived_at ? (
                         <>
-                          <ArchiveRestore className="size-4 mr-2" />
+                          <VoxIcon name="unarchive" className="mr-2" />
                           Tirar do arquivo
                         </>
                       ) : (
                         <>
-                          <Archive className="size-4 mr-2" />
+                          <VoxIcon name="archive" className="mr-2" />
                           Arquivar
                         </>
                       )}
@@ -425,7 +437,7 @@ export function NotesWorkspace({
                         onSelect={() => permaDelete(selected)}
                         className="text-vox-destructive focus:text-vox-destructive"
                       >
-                        <Trash2 className="size-4 mr-2" />
+                        <VoxIcon name="trash" className="mr-2" />
                         Apagar permanentemente
                       </DropdownMenuItem>
                     ) : null}
@@ -439,7 +451,7 @@ export function NotesWorkspace({
                   key={selected.id}
                   initialContent={draftContent}
                   placeholder="Comece a escrever…"
-                  onChange={setDraftContent}
+                  onChange={editContent}
                 />
               </div>
             </div>
@@ -447,7 +459,7 @@ export function NotesWorkspace({
         ) : (
           <div className="flex-1 flex items-center justify-center text-center px-6">
             <div>
-              <FileText className="size-10 text-vox-muted mx-auto mb-3" />
+              <VoxIcon name="note" size={40} className="text-vox-muted mx-auto mb-3" />
               <p className="vox-h3 text-base mb-1">
                 {archivedView
                   ? "Selecione uma nota arquivada"

@@ -8,7 +8,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { ImageUp, Trash2, Upload } from "lucide-react";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -327,7 +327,7 @@ export function SlidesPanel({
             />
             <div>
               <p className="vox-eyebrow text-xs mb-3 text-vox-prose">
-                Manuscrito do slide
+                Comentário do slide
               </p>
               <SlideCommentEditor
                 key={selected.id}
@@ -353,7 +353,7 @@ export function SlidesPanel({
           <DialogHeader>
             <DialogTitle>Apagar este slide?</DialogTitle>
             <DialogDescription>
-              A imagem e o manuscrito deste slide serão removidos. Essa ação não
+              A imagem e o comentário deste slide serão removidos. Essa ação não
               pode ser desfeita.
             </DialogDescription>
           </DialogHeader>
@@ -411,11 +411,10 @@ function SlideDropzone({
         background: dragging ? "var(--vox-surface-deep)" : "transparent",
       }}
     >
-      <Upload
+      <VoxIcon name="upload"
         className="size-6 mx-auto mb-4"
         style={{ color: "var(--vox-muted)" }}
-        aria-hidden
-      />
+        aria-hidden />
       <h3 className="vox-h3 text-base">Suba os slides {contentLabel}</h3>
       <p className="vox-body text-sm mt-2 max-w-md mx-auto">
         Arraste um PDF aqui, ou escolha do computador. Cada página vira um slide.
@@ -557,7 +556,7 @@ function SlideHeaderBar({
           </span>
         </div>
         <p className="vox-body text-sm text-vox-prose mt-1.5">
-          Manuscrito estruturado · siga o modelo como num esboço.
+          Comentário estruturado · siga a estrutura como num esboço.
         </p>
       </div>
 
@@ -573,7 +572,7 @@ function SlideHeaderBar({
               if (file) onReplace(file);
             }}
           >
-            <ImageUp className="size-3.5 mr-1.5" />
+            <VoxIcon name="image" className="size-3.5 mr-1.5" />
             {slide.image_url ? "Trocar imagem" : "Pôr imagem"}
           </FilePickerButton>
           <Button
@@ -585,7 +584,7 @@ function SlideHeaderBar({
             title="Apagar slide"
             className="text-vox-muted hover:text-vox-destructive"
           >
-            <Trash2 className="size-3.5" />
+            <VoxIcon name="trash" className="size-3.5" />
           </Button>
         </div>
       ) : null}
@@ -598,10 +597,11 @@ const SAVE_LABEL: Record<AutoSaveStatus, string> = {
   dirty: "Editando…",
   saving: "Salvando…",
   saved: "Salvo",
-  offline: "Salvo localmente · sincroniza quando voltar online",
+  offline: "Sem conexão · salvo neste aparelho, sincroniza quando voltar",
+  error: "Não foi possível salvar · tente de novo ou recarregue",
 };
 
-/** Manuscrito de um slide com auto-save em `slides.comment_items`. */
+/** Comentário de um slide com auto-save em `slides.comment_items`. */
 function SlideCommentEditor({
   slideId,
   framework,
