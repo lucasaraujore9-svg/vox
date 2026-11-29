@@ -1,12 +1,10 @@
 "use client";
 
 // Modo Simples (Projeção), só o slide em tela cheia, sem painel de comentário.
-// Mesma estética da janela de audiência, mas standalone (não escuta channel).
+// Mesma estética da janela de projeção, mas standalone (não escuta channel).
 // Pra usar quando o monitor é o mesmo onde o pastor está.
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import {
   VOX_BLOCK_TYPES,
   getBlockType,
@@ -16,21 +14,27 @@ import {
 import type { SlideItem } from "@/components/slides/SlidesPanel";
 import { ItemContent } from "@/components/present/ItemContent";
 import { surfaceFor, usePresentTheme } from "@/lib/presenter/theme";
+import { PresentControlBar } from "@/components/present/PresentControlBar";
+import {
+  useFullscreen,
+  usePresentKeys,
+  useWakeLock,
+} from "@/components/present/present-screen";
 
 const VISIBLE_TYPES = new Set<BlockTypeId>(
   VOX_BLOCK_TYPES.filter((b) => b.visibleInPresentation).map((b) => b.id)
 );
 
 interface SlideProjectionProps {
-  title: string;
   slides: SlideItem[];
   backHref: string;
 }
 
-export function SlideProjection({ title, slides, backHref }: SlideProjectionProps) {
+export function SlideProjection({ slides, backHref }: SlideProjectionProps) {
   const [index, setIndex] = useState(0);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const surface = surfaceFor(usePresentTheme());
+  const { isFullscreen, toggleFullscreen } = useFullscreen();
+  const theme = usePresentTheme();
+  const surface = surfaceFor(theme);
 
   const total = slides.length;
   const current = slides[index];
@@ -38,28 +42,12 @@ export function SlideProjection({ title, slides, backHref }: SlideProjectionProp
   const goNext = useCallback(() => setIndex((i) => Math.min(i + 1, total - 1)), [total]);
   const goPrev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "ArrowRight" || e.key === " ") {
-        e.preventDefault();
-        goNext();
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        goPrev();
-      } else if (e.key === "Escape") {
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
-      }
-    }
-    function onChange() {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-    }
-    window.addEventListener("keydown", onKey);
-    document.addEventListener("fullscreenchange", onChange);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("fullscreenchange", onChange);
-    };
-  }, [goNext, goPrev]);
+  usePresentKeys({
+    onNext: goNext,
+    onPrev: goPrev,
+    onToggleFullscreen: toggleFullscreen,
+  });
+  useWakeLock();
 
   // Swipe
   useEffect(() => {
@@ -82,79 +70,28 @@ export function SlideProjection({ title, slides, backHref }: SlideProjectionProp
     };
   }, [goNext, goPrev]);
 
-  // Wake lock
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null;
-    void (async () => {
-      try {
-        if ("wakeLock" in navigator) lock = await navigator.wakeLock.request("screen");
-      } catch {
-        // sem suporte
-      }
-    })();
-    return () => void lock?.release().catch(() => { });
-  }, []);
-
-  async function enterFullscreen() {
-    try {
-      await document.documentElement.requestFullscreen();
-    } catch {
-      // sem suporte
-    }
-  }
-
+  // Em tela cheia só o slide aparece: esta é a tela projetada.
   return (
     <div
       className={`fixed inset-0 z-50 flex flex-col${surface.isDark ? " stage" : ""}`}
       style={{ background: surface.bg, color: surface.ink }}
     >
-      {!isFullscreen ? (
-        <header className="absolute top-3 right-3 z-10 flex items-center gap-2">
-          <Button
-            onClick={enterFullscreen}
-            size="sm"
-            variant="outline"
-            className="text-current border-white/20 hover:bg-white/10"
-          >
-            Entrar em tela cheia
-          </Button>
-        </header>
-      ) : null}
-
-      <main className="flex-1 flex items-center justify-center">
+      <main className="flex-1 min-h-0 flex items-center justify-center">
         <SlideRender slide={current} isDark={surface.isDark} />
       </main>
 
       {!isFullscreen ? (
-        <footer className="absolute bottom-3 left-3 right-3 flex items-center justify-between vox-mono text-xs">
-          <span className="opacity-50">
-            {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")} ·{" "}
-            {title}
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              onClick={goPrev}
-              disabled={index === 0}
-              size="sm"
-              variant="ghost"
-              className="text-current opacity-80"
-            >
-              ◀ Anterior
-            </Button>
-            <Button
-              onClick={goNext}
-              disabled={index === total - 1}
-              size="sm"
-              variant="ghost"
-              className="text-current opacity-80"
-            >
-              Próximo ▶
-            </Button>
-            <Button asChild variant="ghost" size="sm" className="text-current opacity-80">
-              <Link href={backHref}>Sair</Link>
-            </Button>
-          </div>
-        </footer>
+        <PresentControlBar
+          surface={surface}
+          theme={theme}
+          index={index}
+          total={total}
+          onPrev={goPrev}
+          onNext={goNext}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
+          backHref={backHref}
+        />
       ) : null}
     </div>
   );

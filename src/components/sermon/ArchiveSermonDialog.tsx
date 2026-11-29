@@ -61,7 +61,7 @@ export function ArchiveSermonDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {isArchive ? "Arquivar manuscrito" : "Tirar do arquivo"}
+            {isArchive ? "Arquivar esboço" : "Tirar do arquivo"}
           </DialogTitle>
           <DialogDescription>
             <span className="font-medium text-vox-ink">

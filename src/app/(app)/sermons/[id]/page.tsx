@@ -1,10 +1,10 @@
 // Editor de sermão por sessões (modelo de duas camadas).
-// Layout: coluna única; ações secundárias no menu "..." (SermonActionsMenu).
+// Layout: coluna única; "Apresentar" é a ação primária, o resto em ghost ou
+// no menu "..." (SermonActionsMenu). Exegeses só com profile.ai_enabled.
 
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { SermonEditor } from "@/components/editor/SermonEditor";
@@ -12,6 +12,8 @@ import { SlidesPanel } from "@/components/slides/SlidesPanel";
 import { VersionsDialog } from "@/components/editor/VersionsDialog";
 import { EngagementsSection } from "@/components/sermon/EngagementsSection";
 import { SermonActionsMenu } from "@/components/sermon/SermonActionsMenu";
+import { SermonTitleField } from "@/components/sermon/SermonTitleField";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { BibleSidePanel } from "@/components/bible/BibleSidePanel";
 import { ExegesisSidePanel } from "@/components/sermon/ExegesisSidePanel";
 import { getSermon } from "@/lib/sermons/queries";
@@ -116,22 +118,33 @@ export default async function SermonEditorPage({ params }: PageProps) {
   const isBlank = sermon.framework === "livre";
   const terms = termsFor(sermon.content_type);
 
+  const back = isArchived
+    ? { href: "/sermons?view=arquivo", label: "Arquivados" }
+    : { href: "/sermons", label: "Esboços" };
+
   return (
     <div className="max-w-5xl mx-auto space-y-6 min-w-0">
-      <header className="space-y-3">
+      {/* Cabeçalho em três linhas: contexto (voltar + tipo) e ações · título
+         editável · metadados. "Apresentar" é a única ação primária; o resto
+         fica em ghost ou no menu "...". */}
+      <header className="space-y-2">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
             <Link
-              href="/sermons"
-              className="text-sm text-vox-prose hover:text-vox-ink"
+              href={back.href}
+              className="inline-flex items-center gap-1 text-sm text-vox-prose hover:text-vox-ink"
             >
-              ← Esboços
+              <VoxIcon name="arrow-left" className="size-3.5" />
+              {back.label}
             </Link>
             <Separator orientation="vertical" className="h-4" />
+            <Badge variant="outline" className="text-xs font-normal">
+              {terms.label}
+            </Badge>
             {isBlank ? (
               <span className="vox-eyebrow text-vox-muted">Folha em branco</span>
             ) : (
-              <>
+              <span className="inline-flex items-center gap-1.5">
                 <span
                   className="inline-block size-2 rounded-full"
                   style={{ background: `var(--vox-fw-${sermon.framework})` }}
@@ -142,11 +155,8 @@ export default async function SermonEditorPage({ params }: PageProps) {
                 >
                   {framework?.name}
                 </span>
-              </>
+              </span>
             )}
-            <Badge variant="outline" className="text-xs font-normal ml-1">
-              {terms.label}
-            </Badge>
             {isArchived ? (
               <Badge
                 variant="outline"
@@ -157,61 +167,65 @@ export default async function SermonEditorPage({ params }: PageProps) {
               </Badge>
             ) : null}
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {!isBlank ? (
-              <span className="vox-mono text-xs text-vox-muted hidden sm:inline">
-                {content.sessions.length} sessões
-              </span>
+          <div className="flex items-center gap-1 flex-wrap">
+            <BibleSidePanel
+              defaultReference={sermon.bible_ref}
+              trigger={
+                <Button variant="ghost" size="sm" aria-label="Abrir Bíblia">
+                  <VoxIcon name="book" className="size-4 sm:mr-1" />
+                  <span className="hidden sm:inline">Bíblia</span>
+                </Button>
+              }
+            />
+            {aiEnabled ? (
+              <ExegesisSidePanel
+                sermonId={sermon.id}
+                defaultBookAbbrev={suggested?.book_abbrev}
+                defaultChapter={suggested?.chapter}
+                initialExegeses={exegeses}
+                plan={plan}
+                aiEnabled={aiEnabled}
+              />
             ) : null}
             <VersionsDialog
               sermonId={sermon.id}
               fallbackVersions={versions}
               trigger={
-                <Button variant="outline" size="sm">
-                  Versões ({versions.length})
+                <Button variant="ghost" size="sm" aria-label="Versões">
+                  <VoxIcon name="history" className="size-4 sm:mr-1" />
+                  <span className="hidden sm:inline">Versões</span>
+                  {versions.length > 0 ? (
+                    <span className="vox-mono text-[11px] text-vox-muted ml-1">
+                      {versions.length}
+                    </span>
+                  ) : null}
                 </Button>
               }
             />
-            <BibleSidePanel defaultReference={sermon.bible_ref} />
-            <ExegesisSidePanel
-              sermonId={sermon.id}
-              defaultBookAbbrev={suggested?.book_abbrev}
-              defaultChapter={suggested?.chapter}
-              initialExegeses={exegeses}
-              plan={plan}
-              aiEnabled={aiEnabled}
-            />
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/sermons/${sermon.id}/present`}>Apresentar</Link>
-            </Button>
             <SermonActionsMenu sermon={sermon} isArchived={isArchived} />
+            <Button asChild size="sm" className="ml-1">
+              <Link href={`/sermons/${sermon.id}/present`}>
+                <VoxIcon name="present" className="size-4 mr-1.5" />
+                Apresentar
+              </Link>
+            </Button>
           </div>
         </div>
 
-        <Input
-          defaultValue={sermon.title}
-          className="border-0 px-0 focus-visible:ring-0 bg-transparent h-auto py-1"
-          style={{
-            fontFamily: "var(--vox-font-display)",
-            fontWeight: 600,
-            fontSize: "var(--vox-text-4xl)",
-            letterSpacing: "-0.015em",
-            color: "var(--vox-ink)",
-          }}
-        />
+        <SermonTitleField sermonId={sermon.id} initialTitle={sermon.title} />
 
-        <div className="flex items-center gap-4 flex-wrap">
-          <p className="vox-ref">{sermon.bible_ref}</p>
-          <Separator orientation="vertical" className="h-4" />
-          <p className="vox-mono text-xs text-vox-muted">
-            {sermon.word_count.toLocaleString("pt-BR")} palavras
-          </p>
+        <div className="flex items-center gap-3 flex-wrap text-xs">
+          {sermon.bible_ref ? (
+            <p className="vox-ref">{sermon.bible_ref}</p>
+          ) : (
+            <p className="text-vox-muted">Sem referência bíblica</p>
+          )}
           {sermon.series ? (
             <>
-              <Separator orientation="vertical" className="h-4" />
+              <Separator orientation="vertical" className="h-3.5" />
               <Link
                 href={`/sermons?series=${sermon.series.id}`}
-                className="text-xs text-vox-prose hover:text-vox-ink"
+                className="text-vox-prose hover:text-vox-ink"
               >
                 Série: {sermon.series.title}
               </Link>

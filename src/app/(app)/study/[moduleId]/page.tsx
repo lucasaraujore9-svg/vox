@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 
 interface PageProps {
   params: Promise<{ moduleId: string }>;
@@ -63,7 +64,7 @@ export default async function StudySessionPage({ params }: PageProps) {
             <textarea
               rows={5}
               placeholder="Anote suas observações…"
-              className="w-full rounded-lg bg-card border p-4 text-sm focus-visible:outline-none"
+              className="w-full rounded-lg bg-card border p-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               style={{ borderColor: "var(--vox-whisper)" }}
             />
           </article>
@@ -77,7 +78,7 @@ export default async function StudySessionPage({ params }: PageProps) {
             <textarea
               rows={5}
               placeholder="Anote sua interpretação…"
-              className="w-full rounded-lg bg-card border p-4 text-sm focus-visible:outline-none"
+              className="w-full rounded-lg bg-card border p-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               style={{ borderColor: "var(--vox-whisper)" }}
             />
           </article>
@@ -90,14 +91,20 @@ export default async function StudySessionPage({ params }: PageProps) {
             <textarea
               rows={5}
               placeholder="Anote a aplicação…"
-              className="w-full rounded-lg bg-card border p-4 text-sm focus-visible:outline-none"
+              className="w-full rounded-lg bg-card border p-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               style={{ borderColor: "var(--vox-whisper)" }}
             />
           </article>
 
-          <footer className="flex items-center justify-between pt-4">
-            <Button variant="outline">Sessão anterior</Button>
-            <Button size="lg">Salvar e continuar →</Button>
+          <footer className="flex flex-wrap-reverse items-center justify-between gap-3 pt-4">
+            <Button variant="outline">
+              <VoxIcon name="arrow-left" />
+              Sessão anterior
+            </Button>
+            <Button size="lg">
+              Salvar e continuar
+              <VoxIcon name="arrow-right" />
+            </Button>
           </footer>
         </main>
 
@@ -109,13 +116,13 @@ export default async function StudySessionPage({ params }: PageProps) {
                 Suas notas podem virar um esboço de sermão, palestra ou aula.
               </p>
               <div className="mt-5 space-y-2">
-                <Button variant="outline" size="sm" className="w-full justify-start">
+                <Button variant="ghost" size="sm" className="w-full justify-start">
                   Gerar sermão (Expositivo)
                 </Button>
-                <Button variant="outline" size="sm" className="w-full justify-start">
+                <Button variant="ghost" size="sm" className="w-full justify-start">
                   Gerar aula (Textual)
                 </Button>
-                <Button variant="outline" size="sm" className="w-full justify-start">
+                <Button variant="ghost" size="sm" className="w-full justify-start">
                   Gerar devocional
                 </Button>
               </div>

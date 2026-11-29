@@ -1,7 +1,8 @@
-// Issue 003 (proto) + 032 (behavior), Banco de Conteúdo com busca + filtros via URL state.
+// Issue 003 (proto) + 032 (behavior), Esboços: lista com busca + filtros via URL state.
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { ContentCard } from "@/components/sermon/ContentCard";
 import { SermonFiltersAside } from "@/components/sermon/SermonFiltersAside";
 import { SeriesTreeView } from "@/components/sermon/SeriesTreeView";
@@ -12,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { SeriesFlat } from "@/lib/series/tree";
 import type { ContentType, SermonType } from "@/types/database";
 
-export const metadata = { title: "Banco" };
+export const metadata = { title: "Esboços" };
 
 interface PageProps {
   searchParams: Promise<{
@@ -120,23 +121,24 @@ export default async function SermonsBankPage({ searchParams }: PageProps) {
     <div className="space-y-8">
       <header className="flex items-end justify-between gap-6 flex-wrap">
         <div>
-          <p className="vox-eyebrow">{isArchive ? "Arquivados" : "Arquivo"}</p>
-          <h1 className="vox-h1 mt-3">
-            {isArchive ? "Manuscritos arquivados" : "Esboços"}
-          </h1>
+          {isArchive ? <p className="vox-eyebrow mb-3">Esboços</p> : null}
+          <h1 className="vox-h1">{isArchive ? "Arquivados" : "Esboços"}</h1>
           <p className="vox-body mt-3 max-w-xl">
             {isArchive
-              ? "Manuscritos fora do banco principal. Você pode tirar do arquivo ou apagar permanentemente."
+              ? "Esboços fora da lista principal. Você pode tirar do arquivo ou apagar permanentemente."
               : "Todo o seu ministério em um lugar, sermões, palestras e aulas."}
           </p>
         </div>
         {!isArchive ? (
           <Button asChild size="lg">
-            <Link href="/sermons/new">Novo manuscrito</Link>
+            <Link href="/sermons/new">Novo esboço</Link>
           </Button>
         ) : (
           <Button asChild variant="outline">
-            <Link href="/sermons">← Voltar ao banco</Link>
+            <Link href="/sermons">
+              <VoxIcon name="arrow-left" className="size-4" />
+              Voltar aos esboços
+            </Link>
           </Button>
         )}
       </header>
@@ -149,7 +151,7 @@ export default async function SermonsBankPage({ searchParams }: PageProps) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between mb-5 gap-3 flex-wrap">
             <p className="vox-mono text-xs text-vox-muted">
-              {sermons.length} manuscritos {filters.q ? `· busca "${filters.q}"` : ""}
+              {sermons.length} esboços {filters.q ? `· busca "${filters.q}"` : ""}
             </p>
             {!isArchive ? (
               <div className="flex items-center gap-3 flex-wrap">
@@ -159,28 +161,36 @@ export default async function SermonsBankPage({ searchParams }: PageProps) {
                 >
                   <Link
                     href={buildUrl(filters, "view", undefined)}
+                    aria-current={filters.view !== "grouped" ? "page" : undefined}
                     className="vox-mono text-xs px-3 py-1 rounded-sm transition-colors"
                     style={{
+                      // Seleção discreta (forest-soft): o único botão cheio
+                      // da tela é "Novo manuscrito".
                       background:
                         filters.view !== "grouped"
-                          ? "var(--vox-forest)"
+                          ? "var(--vox-forest-soft)"
                           : "transparent",
                       color:
-                        filters.view !== "grouped" ? "#fff" : "var(--vox-prose)",
+                        filters.view !== "grouped"
+                          ? "var(--vox-forest)"
+                          : "var(--vox-prose)",
                     }}
                   >
                     Recentes
                   </Link>
                   <Link
                     href={buildUrl(filters, "view", "grouped")}
+                    aria-current={filters.view === "grouped" ? "page" : undefined}
                     className="vox-mono text-xs px-3 py-1 rounded-sm transition-colors"
                     style={{
                       background:
                         filters.view === "grouped"
-                          ? "var(--vox-forest)"
+                          ? "var(--vox-forest-soft)"
                           : "transparent",
                       color:
-                        filters.view === "grouped" ? "#fff" : "var(--vox-prose)",
+                        filters.view === "grouped"
+                          ? "var(--vox-forest)"
+                          : "var(--vox-prose)",
                     }}
                   >
                     Por série
@@ -188,9 +198,10 @@ export default async function SermonsBankPage({ searchParams }: PageProps) {
                 </div>
                 <Link
                   href="/sermons?view=arquivo"
-                  className="vox-mono text-xs text-vox-muted hover:text-vox-ink"
+                  className="inline-flex items-center gap-1 vox-mono text-xs text-vox-muted hover:text-vox-ink"
                 >
-                  Arquivados →
+                  Arquivados
+                  <VoxIcon name="arrow-right" className="size-3.5" />
                 </Link>
               </div>
             ) : null}
@@ -201,8 +212,8 @@ export default async function SermonsBankPage({ searchParams }: PageProps) {
           ) : sermons.length === 0 ? (
             <p className="vox-body text-center py-12 text-vox-muted">
               {isArchive
-                ? "Nenhum manuscrito arquivado."
-                : "Nenhum manuscrito encontrado com esses filtros."}
+                ? "Nenhum esboço arquivado."
+                : "Nenhum esboço encontrado com esses filtros."}
             </p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

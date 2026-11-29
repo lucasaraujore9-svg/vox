@@ -38,7 +38,7 @@ export default function BlockColorsPage() {
           <Link href="/settings" className="hover:underline">Configurações</Link>{" "}
           · Blocos
         </p>
-        <h1 className="vox-h1 mt-3">Cores dos blocos</h1>
+        <h1 className="vox-h1 mt-3">Cores dos Blocos</h1>
         <p className="vox-body mt-3">
           Personalize a cor de cada tipo de bloco no editor. Os blocos invisíveis no Modo
           Apresentação aparecem em cinza neutro.
@@ -48,11 +48,11 @@ export default function BlockColorsPage() {
       <section className="space-y-3">
         {VOX_BLOCK_TYPES.map((block) => (
           <Card key={block.id}>
-            <CardContent className="flex items-center gap-5 py-5">
+            <CardContent className="flex flex-wrap sm:flex-nowrap items-center gap-x-5 gap-y-3 py-5">
               <div
                 className="size-10 rounded-md shrink-0 border border-border"
                 style={{ background: colors[block.id] }}
-                aria-label={`Cor de ${block.label}`}
+                aria-hidden
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -70,14 +70,15 @@ export default function BlockColorsPage() {
                 onChange={(e) =>
                   setColors((prev) => ({ ...prev, [block.id]: e.target.value }))
                 }
-                className="w-44 font-mono text-xs"
+                aria-label={`Cor de ${block.label}`}
+                className="w-full sm:w-44 font-mono text-xs"
               />
             </CardContent>
           </Card>
         ))}
       </section>
 
-      <footer className="flex items-center justify-between">
+      <footer className="flex flex-wrap-reverse items-center justify-between gap-3">
         <Button variant="ghost" onClick={reset} disabled={!dirty}>
           Restaurar padrão
         </Button>

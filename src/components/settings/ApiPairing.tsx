@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import {
   Card,
   CardContent,
@@ -177,6 +178,7 @@ export function ApiPairing({ endpoint }: { endpoint: string }) {
             </div>
             <div className="flex flex-wrap gap-3">
               <Button type="button" onClick={() => copiar(pending.code, "Código")}>
+                <VoxIcon name="copy" />
                 Copiar código
               </Button>
               <Button

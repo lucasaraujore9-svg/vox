@@ -1,18 +1,17 @@
 "use client";
 
 // Modo apresentação por sessões (teleprompter).
-// Cada "slide" mostra uma sessão INTEIRA. Notas pessoais nunca aparecem.
+// Cada "slide" mostra uma sessão INTEIRA, inclusive notas pessoais (marcadas
+// "só você"): esta tela é de quem prega, não da projeção.
 //
 // Responsivo:
-//   - Portrait (h > w):   padding lateral menor, header empilhado, peek em barra
-//                         fina no rodapé (acima dos controles), controles em 2 linhas.
-//   - Landscape (w > h):  layout original, peek flutuante no canto direito, controles
-//                         em uma linha só.
+//   - Portrait/compacto: padding lateral menor, header empilhado, peek em barra
+//                        fina acima dos controles.
+//   - Landscape:         peek flutuante no canto direito.
+// A barra de controles é a mesma dos outros modos (PresentControlBar).
 // Fonte default em telas estreitas é `md`, em landscape `lg`.
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import {
   VOX_BLOCK_TYPES,
   type BlockTypeId,
@@ -23,7 +22,13 @@ import {
 import type { SessionNode } from "@/lib/sermons/sessions";
 import { nextSessionPeek } from "@/lib/sermons/sessions";
 import { ItemContent } from "@/components/present/ItemContent";
-import { setPresentTheme, usePresentTheme } from "@/lib/presenter/theme";
+import { surfaceFor, usePresentTheme } from "@/lib/presenter/theme";
+import { PresentControlBar } from "@/components/present/PresentControlBar";
+import {
+  useFullscreen,
+  usePresentKeys,
+  useWakeLock,
+} from "@/components/present/present-screen";
 import { stripHtml, previewSnippet } from "@/lib/editor/html";
 
 type FontSize = "sm" | "md" | "lg" | "xl";
@@ -84,33 +89,14 @@ export function PresentSessions({
 }: PresentSessionsProps) {
   const { isPortrait, isCompact } = useOrientation();
   const [index, setIndex] = useState(0);
-  // Em telas estreitas, default `md`; em desk, `lg`.
-  const [fontSize, setFontSize] = useState<FontSize>("lg");
+  // Em telas estreitas, default `md`; em desk, `lg`. A escolha de quem prega
+  // (A− A+) vale por cima do default.
+  const [fontChoice, setFontChoice] = useState<FontSize | null>(null);
+  const fontSize: FontSize = fontChoice ?? (isCompact ? "md" : "lg");
   const theme = usePresentTheme();
   const stageDark = theme === "escuro";
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
-  // Sincroniza estado com mudanças de fullscreen (Esc, F11, etc.)
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    const sync = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener("fullscreenchange", sync);
-    return () => document.removeEventListener("fullscreenchange", sync);
-  }, []);
-
-  const toggleFullscreen = useCallback(() => {
-    if (typeof document === "undefined") return;
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => { });
-    } else {
-      document.documentElement.requestFullscreen().catch(() => { });
-    }
-  }, []);
-
-  // Ajusta default de fonte uma vez quando descobre que está em viewport compacto
-  useEffect(() => {
-    if (isCompact) setFontSize((f) => (f === "lg" || f === "xl" ? "md" : f));
-  }, [isCompact]);
+  const surface = surfaceFor(theme);
+  const { isFullscreen, toggleFullscreen } = useFullscreen();
 
   const total = sessions.length;
   const current = sessions[index];
@@ -122,34 +108,24 @@ export function PresentSessions({
   const next = useCallback(() => setIndex((i) => Math.min(i + 1, total - 1)), [total]);
   const prev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "ArrowRight" || e.key === " " || e.key === "ArrowDown") {
-        e.preventDefault();
-        next();
-      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-        e.preventDefault();
-        prev();
-      } else if (e.key === "Escape") {
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
-      } else if (e.key === "f" || e.key === "F") {
-        e.preventDefault();
-        toggleFullscreen();
-      } else if (e.key === "+") {
-        setFontSize((f) => {
-          const i = FONT_ORDER.indexOf(f);
-          return FONT_ORDER[Math.min(i + 1, FONT_ORDER.length - 1)]!;
-        });
-      } else if (e.key === "-") {
-        setFontSize((f) => {
-          const i = FONT_ORDER.indexOf(f);
-          return FONT_ORDER[Math.max(i - 1, 0)]!;
-        });
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [next, prev, toggleFullscreen]);
+  const fontIdx = FONT_ORDER.indexOf(fontSize);
+  const fontLarger = useCallback(
+    () => setFontChoice(FONT_ORDER[Math.min(fontIdx + 1, FONT_ORDER.length - 1)]!),
+    [fontIdx]
+  );
+  const fontSmaller = useCallback(
+    () => setFontChoice(FONT_ORDER[Math.max(fontIdx - 1, 0)]!),
+    [fontIdx]
+  );
+
+  usePresentKeys({
+    onNext: next,
+    onPrev: prev,
+    onToggleFullscreen: toggleFullscreen,
+    onFontLarger: fontLarger,
+    onFontSmaller: fontSmaller,
+    vertical: true,
+  });
 
   // Swipe horizontal (touch), desabilita se o gesto começou em texto rolável
   useEffect(() => {
@@ -177,25 +153,7 @@ export function PresentSessions({
     };
   }, [next, prev]);
 
-  // Wake lock
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null;
-    void (async () => {
-      try {
-        if ("wakeLock" in navigator) lock = await navigator.wakeLock.request("screen");
-      } catch {
-        // sem suporte
-      }
-    })();
-    return () => void lock?.release().catch(() => { });
-  }, []);
-
-  function cycleFont() {
-    setFontSize((s) => {
-      const i = FONT_ORDER.indexOf(s);
-      return FONT_ORDER[(i + 1) % FONT_ORDER.length]!;
-    });
-  }
+  useWakeLock();
 
   const f = FONT_SIZE[fontSize];
 
@@ -353,9 +311,7 @@ export function PresentSessions({
               border: stageDark
                 ? "1px solid rgba(255,255,255,0.18)"
                 : "1px solid var(--vox-whisper)",
-              boxShadow: stageDark
-                ? "0 8px 24px rgba(0,0,0,0.45)"
-                : "0 8px 24px rgba(0,0,0,0.08)",
+              boxShadow: "var(--vox-shadow-overlay)",
             }}
           >
             <p className="vox-eyebrow opacity-60 text-xs">Próximo</p>
@@ -377,80 +333,25 @@ export function PresentSessions({
         )
       ) : null}
 
-      <footer
-        className={
-          isCompact
-            ? "px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] flex items-center justify-between gap-2 border-t"
-            : "px-10 py-5 flex items-center justify-between gap-4"
-        }
-        style={
-          isCompact
-            ? { borderColor: stageDark ? "rgba(255,255,255,0.08)" : "var(--vox-whisper)" }
-            : undefined
-        }
-      >
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size={isCompact ? "sm" : "sm"}
-            onClick={prev}
-            disabled={index === 0}
-            className="text-current opacity-80 hover:opacity-100"
-            aria-label="Sessão anterior"
-          >
-            {isCompact ? "◀" : "◀ Sessão anterior"}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={next}
-            disabled={index === total - 1}
-            className="text-current opacity-80 hover:opacity-100"
-            aria-label="Próxima sessão"
-          >
-            {isCompact ? "▶" : "Próxima sessão ▶"}
-          </Button>
-        </div>
-
-        <div className="flex items-center gap-1 vox-mono text-xs">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={cycleFont}
-            className="text-current opacity-80 hover:opacity-100 px-2"
-            aria-label="Tamanho da fonte"
-          >
-            A {fontSize.toUpperCase()}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setPresentTheme(stageDark ? "claro" : "escuro")}
-            className="text-current opacity-80 hover:opacity-100 px-2"
-            aria-label={stageDark ? "Modo claro" : "Modo noturno"}
-          >
-            {stageDark ? "☀" : "☾"}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={toggleFullscreen}
-            className="text-current opacity-80 hover:opacity-100 px-2"
-            aria-label={isFullscreen ? "Sair de tela cheia (F)" : "Tela cheia (F)"}
-            title={isFullscreen ? "Sair de tela cheia (F)" : "Tela cheia (F)"}
-          >
-            {isFullscreen ? "⤡" : "⛶"}
-          </Button>
-          {!isCompact ? (
-            <span className="opacity-60 px-2">
-              {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-            </span>
-          ) : null}
-          <Button asChild variant="ghost" size="sm" className="text-current opacity-80 hover:opacity-100 px-2">
-            <Link href={backHref}>Sair</Link>
-          </Button>
-        </div>
-      </footer>
+      <PresentControlBar
+        surface={surface}
+        theme={theme}
+        index={index}
+        total={total}
+        onPrev={prev}
+        onNext={next}
+        prevLabel="Sessão anterior"
+        nextLabel="Próxima sessão"
+        font={{
+          onSmaller: fontSmaller,
+          onLarger: fontLarger,
+          canSmaller: fontIdx > 0,
+          canLarger: fontIdx < FONT_ORDER.length - 1,
+        }}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
+        backHref={backHref}
+      />
     </div>
   );
 }

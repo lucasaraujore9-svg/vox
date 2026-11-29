@@ -16,7 +16,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <div>
       <p className="vox-eyebrow">VOX · Entrada</p>
-      <h1 className="vox-h2 mt-3">Continuar manuscrito</h1>
+      <h1 className="vox-h2 mt-3">Continuar Manuscrito</h1>
       <p className="vox-body mt-3">
         Acesse seu banco de sermões, palestras e aulas.
       </p>

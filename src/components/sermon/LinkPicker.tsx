@@ -103,7 +103,7 @@ export function LinkPicker({ contentType, value, onChange }: LinkPickerProps) {
 
       {mode === "none" ? (
         <p className="vox-body text-sm">
-          Manuscrito independente. Você pode vincular depois pelo editor.
+          Esboço independente. Você pode vincular depois pelo editor.
         </p>
       ) : null}
 
@@ -212,7 +212,7 @@ export function LinkPicker({ contentType, value, onChange }: LinkPickerProps) {
               />
             </div>
             <p className="text-xs text-vox-muted">
-              A série será criada ao salvar o manuscrito. Você poderá vincular outros sermões a
+              A série será criada ao salvar o esboço. Você poderá vincular outros sermões a
               ela depois.
             </p>
           </CardContent>

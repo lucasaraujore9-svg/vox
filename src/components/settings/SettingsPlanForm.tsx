@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Button } from "@/components/ui/button";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import {
   Card,
   CardContent,
@@ -146,7 +146,7 @@ export function SettingsPlanForm({
             title="Manuscrito"
             tagline="Sem IA"
             price="R$ 19,90/mês"
-            description="Editor completo, seis modelos, bíblia integrada e três modos de apresentação. Foco no essencial, sem IA."
+            description="Editor completo, seis estruturas, bíblia integrada e três modos de apresentação. Foco no essencial, sem IA."
             active={plan === "manuscrito"}
             disabled={pending}
             onClick={() => switchPlan("manuscrito")}
@@ -329,10 +329,11 @@ function PlanCard({
       <p className="vox-body mt-2 text-sm text-vox-prose">{description}</p>
       {!active ? (
         <p
-          className="vox-mono text-[10px] uppercase tracking-wider mt-3"
+          className="vox-mono text-[10px] uppercase tracking-wider mt-3 inline-flex items-center gap-1"
           style={{ color: "var(--vox-forest)" }}
         >
-          Clique para mudar →
+          Clique para mudar
+          <VoxIcon name="arrow-right" size={12} />
         </p>
       ) : null}
     </button>

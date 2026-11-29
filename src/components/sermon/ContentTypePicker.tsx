@@ -30,8 +30,10 @@ export function ContentTypePicker({
   }
 
   return (
-    <div className={cn("grid sm:grid-cols-3 gap-3", className)}>
-      {CONTENT_TYPES.map((type) => {
+    // Bento assimétrico (nunca 3 cards iguais em linha): o primeiro ocupa a
+    // largura toda, os outros dois dividem a linha de baixo.
+    <div className={cn("grid sm:grid-cols-2 gap-3", className)}>
+      {CONTENT_TYPES.map((type, idx) => {
         const selected = type.id === current;
         return (
           <label
@@ -39,6 +41,7 @@ export function ContentTypePicker({
             className={cn(
               "relative cursor-pointer rounded-xl p-5 transition-all",
               "border bg-card",
+              idx === 0 && "sm:col-span-2",
               selected ? "shadow-[var(--vox-shadow-card-hover)]" : "shadow-[var(--vox-shadow-card)]"
             )}
             style={{

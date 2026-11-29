@@ -6,6 +6,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { FrameworkHintDialog } from "@/components/sermon/FrameworkHintDialog";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { VOX_FRAMEWORKS, type FrameworkId } from "@/lib/mocks/frameworks";
 
 const WHEN_TO_USE: Record<FrameworkId, string> = {
@@ -72,10 +73,11 @@ export function FrameworksGrid({
                 <button
                   type="button"
                   onClick={() => setHintFor(fw.id)}
-                  className="hover:underline underline-offset-4"
+                  className="inline-flex items-center gap-1 hover:underline underline-offset-4"
                   style={{ color: accent }}
                 >
-                  Ver dica completa →
+                  Ver dica completa
+                  <VoxIcon name="arrow-right" className="size-3.5" />
                 </button>
                 {showStartLink ? (
                   <Link

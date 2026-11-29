@@ -41,9 +41,12 @@ export function LoginForm({ className }: { className?: string }) {
           required
           placeholder="seu@email.com"
           aria-invalid={Boolean(state.fieldErrors?.email)}
+          aria-describedby={state.fieldErrors?.email ? "email-error" : undefined}
         />
         {state.fieldErrors?.email ? (
-          <p className="text-xs text-vox-destructive">{state.fieldErrors.email}</p>
+          <p id="email-error" className="text-xs text-vox-destructive">
+            {state.fieldErrors.email}
+          </p>
         ) : null}
       </div>
 
@@ -57,9 +60,10 @@ export function LoginForm({ className }: { className?: string }) {
           required
           placeholder="Pelo menos 8 caracteres"
           aria-invalid={Boolean(state.fieldErrors?.password)}
+          aria-describedby={state.fieldErrors?.password ? "password-error" : undefined}
         />
         {state.fieldErrors?.password ? (
-          <p className="text-xs text-vox-destructive">
+          <p id="password-error" className="text-xs text-vox-destructive">
             {state.fieldErrors.password}
           </p>
         ) : null}

@@ -1,16 +1,14 @@
 "use client";
 
-// Painel de controle do apresentador.
-// Vive na aba ORIGINAL. Abre janela popup com a audiência e controla via BroadcastChannel.
+// Painel de controle do apresentador (esboço).
+// Vive na aba ORIGINAL. Abre a janela de projeção e controla via BroadcastChannel.
 //
-// Layout (3 colunas):
-//   - center top: "No ar" (slide/sessão atual)
-//   - right top:  "Próximo" (slide/sessão seguinte)
-//   - left:       Roteiro (lista clicável)
-//   - bottom:     Comentário/itens completos do slide atual + controles
+// Tela cheia, como os outros modos. Layout:
+//   - xl+:   Roteiro à esquerda | No ar + Próximo em cima, itens da sessão embaixo
+//   - menor: No ar + Próximo primeiro, itens, e o Roteiro por último (rolando)
+//   - a barra de controles fica sempre visível no rodapé
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   openChannel,
@@ -25,9 +23,20 @@ import {
   blockColor,
 } from "@/lib/mocks/blocks";
 import type { SessionNode } from "@/lib/sermons/sessions";
-import type { SlideItem } from "@/components/slides/SlidesPanel";
 import { ItemContent } from "@/components/present/ItemContent";
 import { stripHtml } from "@/lib/editor/html";
+import {
+  surfaceFor,
+  usePresentTheme,
+  type PresentSurface,
+} from "@/lib/presenter/theme";
+import { PresentControlBar } from "@/components/present/PresentControlBar";
+import { ProjectionStatus } from "@/components/present/ProjectionStatus";
+import {
+  useFullscreen,
+  usePresentKeys,
+  useWakeLock,
+} from "@/components/present/present-screen";
 
 const VISIBLE_TYPES = new Set<BlockTypeId>(
   VOX_BLOCK_TYPES.filter((b) => b.visibleInPresentation).map((b) => b.id)
@@ -37,16 +46,16 @@ interface PresenterControlProps {
   sermonId: string;
   title: string;
   bibleRef?: string;
-  slides?: SlideItem[];
   sessions?: SessionNode[];
   backHref: string;
 }
+
+const pad = (n: number) => String(n).padStart(2, "0");
 
 export function PresenterControl({
   sermonId,
   title,
   bibleRef,
-  slides,
   sessions,
   backHref,
 }: PresenterControlProps) {
@@ -54,10 +63,11 @@ export function PresenterControl({
   const [audienceConnected, setAudienceConnected] = useState(false);
   const channelRef = useRef<BroadcastChannel | null>(null);
   const audienceWindowRef = useRef<Window | null>(null);
+  const theme = usePresentTheme();
+  const surface = surfaceFor(theme);
+  const { isFullscreen, toggleFullscreen } = useFullscreen();
 
-  const totalSlides = slides?.length ?? 0;
-  const totalSessions = sessions?.length ?? 0;
-  const total = totalSlides || totalSessions;
+  const total = sessions?.length ?? 0;
 
   // Channel
   useEffect(() => {
@@ -100,21 +110,13 @@ export function PresenterControl({
     [total]
   );
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      const t = e.target as HTMLElement;
-      if (t?.tagName === "INPUT" || t?.tagName === "TEXTAREA") return;
-      if (e.key === "ArrowRight" || e.key === " ") {
-        e.preventDefault();
-        goNext();
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        goPrev();
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [goNext, goPrev]);
+  // Sem ↑ ↓: aqui eles rolam a lista de itens e o roteiro.
+  usePresentKeys({
+    onNext: goNext,
+    onPrev: goPrev,
+    onToggleFullscreen: toggleFullscreen,
+  });
+  useWakeLock();
 
   function openAudience() {
     if (audienceWindowRef.current && !audienceWindowRef.current.closed) {
@@ -130,76 +132,62 @@ export function PresenterControl({
     audienceWindowRef.current?.close();
   }
 
-  const currentSlide = slides?.[index];
-  const nextSlide = slides?.[index + 1];
   const currentSession = sessions?.[index];
   const nextSession = sessions?.[index + 1];
-  const hasNext = Boolean(nextSlide || nextSession);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div
+      className={`fixed inset-0 z-50 flex flex-col${surface.isDark ? " stage" : ""}`}
+      style={{ background: surface.bg, color: surface.ink }}
+    >
       <header
-        className="px-6 py-3 flex items-center justify-between gap-4 border-b"
-        style={{ borderColor: "var(--vox-whisper)" }}
+        className="shrink-0 px-4 sm:px-6 py-3 flex items-center justify-between gap-4"
+        style={{ borderBottom: `1px solid ${surface.border}` }}
       >
         <div className="min-w-0">
-          <p className="vox-eyebrow">Apresentador · {title}</p>
-          {bibleRef ? <p className="vox-ref mt-0.5">{bibleRef}</p> : null}
+          <p className="vox-eyebrow truncate" style={{ color: surface.muted }}>
+            Apresentador · {title}
+          </p>
+          {bibleRef ? <p className="vox-ref mt-0.5 truncate">{bibleRef}</p> : null}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span
-            className="vox-mono text-xs px-3 py-1.5 rounded-full"
-            style={{
-              background: audienceConnected
-                ? "var(--vox-forest-soft)"
-                : "rgba(180,188,200,0.20)",
-              color: audienceConnected ? "var(--vox-forest)" : "var(--vox-prose)",
-            }}
-          >
-            {audienceConnected ? "● Audiência conectada" : "○ Audiência desconectada"}
-          </span>
+          <ProjectionStatus connected={audienceConnected} surface={surface} />
           <Button
             onClick={openAudience}
             variant={audienceConnected ? "outline" : "default"}
             size="sm"
           >
-            {audienceConnected ? "Focar janela" : "Abrir tela de projeção"}
-          </Button>
-          <Button asChild variant="ghost" size="sm" onClick={exit}>
-            <Link href={backHref}>Sair</Link>
+            {audienceConnected ? "Focar projeção" : "Abrir projeção"}
           </Button>
         </div>
       </header>
 
-      <main className="flex-1 grid grid-cols-1 xl:grid-cols-[260px_1fr] gap-0 min-h-0">
-        {/* Roteiro à esquerda */}
+      <main className="flex-1 min-h-0 overflow-y-auto flex flex-col xl:grid xl:grid-cols-[260px_minmax(0,1fr)] xl:overflow-hidden">
+        {/* Roteiro: coluna à esquerda no xl, por último (abaixo) em telas menores */}
         <aside
-          className="border-r p-4 overflow-y-auto max-h-[calc(100vh-72px)]"
-          style={{ borderColor: "var(--vox-whisper)" }}
+          className="order-last xl:order-none p-4 border-t xl:border-t-0 xl:border-r xl:overflow-y-auto xl:min-h-0"
+          style={{ borderColor: surface.border }}
         >
-          <p className="vox-eyebrow text-xs mb-3">Roteiro</p>
+          <p className="vox-eyebrow text-xs mb-3" style={{ color: surface.muted }}>
+            Roteiro
+          </p>
           <ul className="space-y-1.5">
-            {Array.from({ length: total }).map((_, i) => {
+            {(sessions ?? []).map((session, i) => {
               const isCurrent = i === index;
-              const label =
-                slides?.[i]?.order != null
-                  ? `Slide ${String(slides[i]!.order).padStart(2, "0")}`
-                  : sessions?.[i]?.title ?? `Item ${i + 1}`;
               return (
-                <li key={i}>
+                <li key={session.id}>
                   <button
                     type="button"
                     onClick={() => goTo(i)}
+                    aria-current={isCurrent ? "step" : undefined}
                     className="w-full text-left px-3 py-2 rounded-md text-sm transition-colors"
                     style={{
                       background: isCurrent ? "var(--vox-forest)" : "transparent",
-                      color: isCurrent ? "#fff" : "var(--vox-prose)",
+                      color: isCurrent ? "#fff" : surface.soft,
                     }}
                   >
-                    <span className="vox-mono text-xs opacity-70 mr-2">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    {label}
+                    <span className="vox-mono text-xs opacity-70 mr-2">{pad(i + 1)}</span>
+                    {session.title || `Sessão ${i + 1}`}
                   </button>
                 </li>
               );
@@ -207,53 +195,47 @@ export function PresenterControl({
           </ul>
         </aside>
 
-        {/* Centro: No ar | Próximo */}
-        <div className="p-6 flex flex-col gap-5 min-h-0">
-          <section className="grid grid-cols-1 lg:grid-cols-2 gap-5 min-h-0">
-            {/* No ar */}
-            <article className="flex flex-col gap-3 min-h-0">
+        {/* Centro: No ar | Próximo, e os itens da sessão atual */}
+        <div className="p-4 sm:p-6 flex flex-col gap-5 xl:min-h-0">
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-5 shrink-0">
+            <article className="flex flex-col gap-3">
               <div className="flex items-center gap-2">
                 <span
+                  aria-hidden
                   className="inline-block size-2 rounded-full animate-pulse"
                   style={{ background: "var(--vox-destructive)" }}
                 />
-                <p
-                  className="vox-eyebrow text-xs"
-                  style={{ color: "var(--vox-destructive)" }}
-                >
-                  No ar · {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
+                <p className="vox-eyebrow text-xs" style={{ color: "var(--vox-destructive)" }}>
+                  No ar · {pad(index + 1)} / {pad(total)}
                 </p>
               </div>
-              <SlidePreviewBox slide={currentSlide} session={currentSession} large />
+              <SessionPreviewBox session={currentSession} surface={surface} large />
             </article>
 
-            {/* Próximo */}
-            <article className="flex flex-col gap-3 min-h-0">
+            <article className="flex flex-col gap-3">
               <div className="flex items-center gap-2">
                 <span
+                  aria-hidden
                   className="inline-block size-2 rounded-full"
-                  style={{ background: "var(--vox-gold)" }}
+                  style={{ background: surface.muted }}
                 />
-                <p
-                  className="vox-eyebrow text-xs"
-                  style={{ color: "var(--vox-gold)" }}
-                >
-                  {hasNext
-                    ? `Próximo · ${String(index + 2).padStart(2, "0")} / ${String(total).padStart(2, "0")}`
+                <p className="vox-eyebrow text-xs" style={{ color: surface.muted }}>
+                  {nextSession
+                    ? `Próximo · ${pad(index + 2)} / ${pad(total)}`
                     : "Fim da apresentação"}
                 </p>
               </div>
-              {hasNext ? (
-                <SlidePreviewBox slide={nextSlide} session={nextSession} />
+              {nextSession ? (
+                <SessionPreviewBox session={nextSession} surface={surface} />
               ) : (
                 <div
                   className="rounded-xl aspect-video flex items-center justify-center"
                   style={{
-                    background: "var(--vox-surface-deep)",
-                    border: "1px dashed var(--vox-whisper-strong)",
+                    background: surface.slideBg,
+                    border: `1px dashed ${surface.border}`,
                   }}
                 >
-                  <p className="vox-body text-sm text-vox-muted italic">
+                  <p className="vox-body text-sm italic" style={{ color: surface.muted }}>
                     Última sessão
                   </p>
                 </div>
@@ -261,91 +243,73 @@ export function PresenterControl({
             </article>
           </section>
 
-          {/* Comentário/itens completos do slide atual */}
-          <section className="flex-1 min-h-0">
+          {/* Itens completos da sessão atual, inclusive notas pessoais */}
+          <section className="xl:flex-1 xl:min-h-0">
             <div
-              className="rounded-xl p-5 h-full overflow-y-auto"
+              className="rounded-xl p-5 xl:h-full xl:overflow-y-auto"
               style={{
-                background: "var(--vox-surface-elev)",
-                border: "1px solid var(--vox-whisper)",
+                background: surface.panel,
+                border: `1px solid ${surface.border}`,
               }}
             >
               <div className="flex items-center justify-between mb-3">
-                <p className="vox-eyebrow text-xs">
-                  {currentSlide ? "Comentário do slide" : "Itens da sessão"}
+                <p className="vox-eyebrow text-xs" style={{ color: surface.muted }}>
+                  Itens da sessão
                 </p>
-                <span className="vox-mono text-xs text-vox-muted">
+                <span className="vox-mono text-xs" style={{ color: surface.muted }}>
                   inclui notas pessoais
                 </span>
               </div>
-              <ContentList
-                slide={currentSlide}
-                session={currentSession}
-                size="lg"
-                includeHidden
-              />
+              <ContentList session={currentSession} surface={surface} />
             </div>
           </section>
-
-          {/* Controles */}
-          <footer className="flex items-center justify-between pt-2">
-            <span className="vox-mono text-xs text-vox-muted">
-              ← / → / espaço pra navegar
-            </span>
-            <div className="flex items-center gap-3">
-              <Button onClick={goPrev} disabled={index === 0} variant="outline">
-                ◀ Anterior
-              </Button>
-              <Button onClick={goNext} disabled={index >= total - 1} size="lg">
-                Próximo ▶
-              </Button>
-            </div>
-          </footer>
         </div>
       </main>
+
+      <PresentControlBar
+        surface={surface}
+        theme={theme}
+        index={index}
+        total={total}
+        onPrev={goPrev}
+        onNext={goNext}
+        prevLabel="Sessão anterior"
+        nextLabel="Próxima sessão"
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
+        backHref={backHref}
+        onExit={exit}
+      />
     </div>
   );
 }
 
-function SlidePreviewBox({
-  slide,
+function SessionPreviewBox({
   session,
+  surface,
   large,
 }: {
-  slide?: SlideItem;
   session?: SessionNode;
+  surface: PresentSurface;
   large?: boolean;
 }) {
   return (
     <div
       className="rounded-xl aspect-video flex items-center justify-center overflow-hidden relative"
       style={{
-        background: slide?.image_url
-          ? `url(${slide.image_url}) center / contain no-repeat var(--vox-surface-deep)`
-          : "var(--vox-surface-deep)",
-        border: "1px solid var(--vox-whisper)",
+        background: surface.slideBg,
+        border: `1px solid ${surface.border}`,
       }}
     >
-      {!slide?.image_url && slide ? (
-        <p
-          className="vox-mono opacity-30"
-          style={{
-            fontSize: large ? "clamp(96px, 12vw, 180px)" : "clamp(64px, 8vw, 120px)",
-            fontFamily: "var(--vox-font-display)",
-          }}
-        >
-          {String(slide.order).padStart(2, "0")}
-        </p>
-      ) : null}
       {session ? (
         <article className="px-6 text-center max-w-full">
           <p
-            className="vox-eyebrow opacity-60 mb-3"
-            style={{ fontSize: large ? "12px" : "10px" }}
+            className="vox-eyebrow mb-3"
+            style={{ fontSize: large ? "12px" : "10px", color: surface.muted }}
           >
             {session.title}
           </p>
-          <SessionFirstItemPreview session={session} large={large} />
+          <SessionFirstItemPreview session={session} surface={surface} large={large} />
         </article>
       ) : null}
     </div>
@@ -354,9 +318,11 @@ function SlidePreviewBox({
 
 function SessionFirstItemPreview({
   session,
+  surface,
   large,
 }: {
   session: SessionNode;
+  surface: PresentSurface;
   large?: boolean;
 }) {
   const first = session.items.find(
@@ -364,54 +330,46 @@ function SessionFirstItemPreview({
   );
   if (!first) {
     return (
-      <p className="text-sm italic text-vox-muted">Sessão vazia</p>
+      <p className="text-sm italic" style={{ color: surface.muted }}>
+        Sessão vazia
+      </p>
     );
   }
-  const t = getBlockType(first.type);
   const isScripture = first.type === "texto_biblico";
   return (
     <ItemContent
+      onDarkSurface={surface.isDark}
       html={first.content}
       style={{
         fontFamily: "var(--vox-font-display)",
         fontStyle: isScripture ? "italic" : "normal",
         fontSize: large ? "clamp(20px, 2.2vw, 28px)" : "clamp(14px, 1.4vw, 18px)",
         lineHeight: 1.35,
-        color: isScripture ? "var(--vox-gold)" : t?.color ?? "var(--vox-ink)",
+        color: isScripture ? "var(--vox-gold)" : blockColor(first.type, surface.isDark),
       }}
       className="line-clamp-4"
     />
   );
 }
 
+/** Itens completos da sessão. É o painel de quem prega: mostra tudo,
+ *  marcando o que nunca vai pra projeção. */
 function ContentList({
-  slide,
   session,
-  size,
-  includeHidden = false,
+  surface,
 }: {
-  slide?: SlideItem;
   session?: SessionNode;
-  size: "sm" | "lg";
-  includeHidden?: boolean;
+  surface: PresentSurface;
 }) {
-  const rawItems =
-    slide?.comment_items?.sessions?.flatMap((s) => s.items) ??
-    session?.items ??
-    [];
-  const items = includeHidden
-    ? rawItems
-    : rawItems.filter((i) => VISIBLE_TYPES.has(i.type));
+  const items = session?.items ?? [];
 
   if (items.length === 0) {
     return (
-      <p className="text-sm italic" style={{ color: "var(--vox-muted)" }}>
+      <p className="text-sm italic" style={{ color: surface.muted }}>
         Sem conteúdo
       </p>
     );
   }
-
-  const fontSize = size === "lg" ? "17px" : "13px";
 
   return (
     <div className="space-y-3">
@@ -420,37 +378,36 @@ function ContentList({
         if (!t || !stripHtml(item.content).trim()) return null;
         const isScripture = item.type === "texto_biblico";
         const isHidden = !VISIBLE_TYPES.has(item.type);
+        const tone = blockColor(t.id, surface.isDark);
         return (
           <div
             key={item.id}
             className="pl-3"
-            style={{ borderLeft: `2px solid ${blockColor(t.id, false)}`, opacity: isHidden ? 0.6 : 1 }}
+            style={{ borderLeft: `2px solid ${tone}`, opacity: isHidden ? 0.6 : 1 }}
           >
             <div className="flex items-center gap-2">
-              <p
-                className="vox-eyebrow"
-                style={{ color: blockColor(t.id, false), fontSize: size === "lg" ? "10px" : "9px" }}
-              >
+              <p className="vox-eyebrow" style={{ color: tone, fontSize: "10px" }}>
                 {t.label}
               </p>
               {isHidden ? (
                 <span
                   className="vox-mono text-xs italic"
-                  style={{ color: "var(--vox-muted)", fontSize: "9px" }}
+                  style={{ color: surface.muted, fontSize: "9px" }}
                 >
                   (só você)
                 </span>
               ) : null}
             </div>
             <ItemContent
+              onDarkSurface={surface.isDark}
               html={item.content}
               className="mt-1"
               style={{
                 fontFamily: "var(--vox-font-display)",
                 fontStyle: isScripture ? "italic" : "normal",
-                fontSize,
+                fontSize: "17px",
                 lineHeight: 1.45,
-                color: isScripture ? "var(--vox-gold)" : "var(--vox-ink)",
+                color: isScripture ? "var(--vox-gold)" : surface.ink,
               }}
             />
           </div>

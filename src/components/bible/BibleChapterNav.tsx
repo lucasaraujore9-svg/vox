@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import type { BookInfo } from "@/lib/bible/books";
 import type { BibleVersionId } from "@/lib/bible/versions";
 
@@ -26,7 +27,8 @@ export function BibleChapterNav({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm">
-          Capítulo {current} ▾
+          Capítulo {current}
+          <VoxIcon name="chevron-down" className="size-3.5" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

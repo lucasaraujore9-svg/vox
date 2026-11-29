@@ -88,7 +88,7 @@ export function LinkSeriesDialog({
         toast.error("Falha ao vincular", { description: res.error });
         return;
       }
-      toast.success(nextId ? "Vinculado à série" : "Manuscrito sem série");
+      toast.success(nextId ? "Vinculado à série" : "Esboço sem série");
       onLinked?.(nextId);
       onOpenChange(false);
       router.refresh();
@@ -103,7 +103,7 @@ export function LinkSeriesDialog({
         <DialogHeader>
           <DialogTitle>Vincular a série</DialogTitle>
           <DialogDescription>
-            Escolha uma série existente, crie uma nova ou desvincule este manuscrito.
+            Escolha uma série existente, crie uma nova ou desvincule este esboço.
           </DialogDescription>
         </DialogHeader>
 
@@ -168,7 +168,7 @@ export function LinkSeriesDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="new-series-parent">
-                Dentro de qual pasta? (opcional)
+                Dentro de qual série? (opcional)
               </Label>
               <select
                 id="new-series-parent"

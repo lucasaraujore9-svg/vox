@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { cn } from "@/lib/utils";
 
 export function OfflineBadge({ className }: { className?: string }) {
   const { isOnline, isSyncing } = useOfflineSync();
   // Evita mismatch SSR/CSR, só renderiza após montar no client
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   if (!mounted) return null;
   if (isOnline && !isSyncing) return null;

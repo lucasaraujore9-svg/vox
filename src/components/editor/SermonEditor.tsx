@@ -19,12 +19,13 @@ import {
   type SessionNode,
   type SessionRole,
 } from "@/lib/sermons/sessions";
-import { getBlockType, type BlockTypeId } from "@/lib/mocks/blocks";
+import type { BlockTypeId } from "@/lib/mocks/blocks";
 import type { FrameworkId } from "@/lib/mocks/frameworks";
 import type { BibleVersionId } from "@/lib/bible/versions";
 import { useAutoSave, type AutoSaveStatus } from "@/hooks/useAutoSave";
 import { createClient } from "@/lib/supabase/client";
 import { getPending } from "@/lib/offline/db";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 
 interface SermonEditorProps {
   /** ID do sermão no Supabase, necessário pra auto-save. Quando omitido, o editor opera só no estado local. */
@@ -41,8 +42,28 @@ const STATUS_LABEL: Record<AutoSaveStatus, string> = {
   dirty: "Editando…",
   saving: "Salvando…",
   saved: "Salvo",
-  offline: "Salvo localmente · sincroniza quando voltar online",
+  offline: "Sem conexão · salvo neste aparelho, sincroniza quando voltar",
+  error: "Não foi possível salvar · tente de novo ou recarregue",
 };
+
+/** Palavras do esboço: títulos das sessões + texto dos itens (sem HTML). */
+function countWords(content: SermonContent): number {
+  return content.sessions.reduce(
+        (sumS, s) =>
+          sumS +
+          s.title.split(/\s+/).filter(Boolean).length +
+          s.items.reduce(
+            (sumI, i) =>
+              sumI +
+              i.content
+                .replace(/<[^>]+>/g, " ")
+                .split(/\s+/)
+                .filter(Boolean).length,
+            0
+          ),
+        0
+      );
+}
 
 function newId() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -120,21 +141,7 @@ export function SermonEditor({
       // SermonContent é um JSON serializável (sessions + items); cast pra
       // Json esperado pela coluna jsonb sem perder tipo no editor.
       const payload = JSON.parse(JSON.stringify(next));
-      const wordCount = next.sessions.reduce(
-        (sumS, s) =>
-          sumS +
-          s.title.split(/\s+/).filter(Boolean).length +
-          s.items.reduce(
-            (sumI, i) =>
-              sumI +
-              i.content
-                .replace(/<[^>]+>/g, " ")
-                .split(/\s+/)
-                .filter(Boolean).length,
-            0
-          ),
-        0
-      );
+      const wordCount = countWords(next);
       const { error } = await supabase
         .from("sermons")
         .update({ content: payload, word_count: wordCount })
@@ -291,6 +298,12 @@ export function SermonEditor({
   }
 
   function handleRemoveSession(sessionId: string) {
+    const target = content.sessions.find((s) => s.id === sessionId);
+    const hasText =
+      Boolean(target?.title.trim()) ||
+      Boolean(target?.items.some((i) => i.content.replace(/<[^>]+>/g, "").trim()));
+    // ponytail: confirm nativo; trocar por toast com "desfazer" se incomodar.
+    if (hasText && !window.confirm("Remover esta sessão e todo o texto dela?")) return;
     updateSessions((sessions) =>
       sessions
         .filter((s) => s.id !== sessionId)
@@ -392,7 +405,7 @@ export function SermonEditor({
             style={{ color: statusColor }}
             aria-live="polite"
           >
-            {STATUS_LABEL[status]}
+            {countWords(content).toLocaleString("pt-BR")} palavras · {STATUS_LABEL[status]}
           </span>
         </div>
       ) : null}
@@ -461,7 +474,8 @@ export function SermonEditor({
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="text-vox-muted hover:text-vox-prose">
-                    Outra sessão ▾
+                    Outra sessão
+                    <VoxIcon name="chevron-down" className="size-3.5" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
@@ -481,8 +495,6 @@ export function SermonEditor({
         </div>
       </article>
 
-      {/* item count utility uses getBlockType to keep tree-shaker happy */}
-      <span className="sr-only">{getBlockType("texto_biblico")?.label}</span>
     </div>
   );
 }

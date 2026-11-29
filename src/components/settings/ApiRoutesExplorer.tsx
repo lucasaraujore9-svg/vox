@@ -13,6 +13,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -242,6 +243,10 @@ function EndpointRow({
           <Badge variant="outline" className="shrink-0">
             {endpoint.scope}
           </Badge>
+          <VoxIcon
+            name={open ? "chevron-up" : "chevron-down"}
+            className="text-vox-muted"
+          />
         </button>
 
         {open && (

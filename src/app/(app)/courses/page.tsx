@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata = { title: "Cursos" };
@@ -36,7 +37,10 @@ export default function CoursesPage() {
           </p>
         </div>
         <Button asChild size="lg">
-          <Link href="/courses/new">Novo curso</Link>
+          <Link href="/courses/new">
+            <VoxIcon name="plus" />
+            Novo curso
+          </Link>
         </Button>
       </header>
 

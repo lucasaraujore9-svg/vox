@@ -97,14 +97,50 @@ curl -X POST "${base}/api/v1/sermons/$SERMON_ID/slides" \\
   -H "Authorization: Bearer $VOX_API_KEY" -H "Content-Type: application/json" \\
   -d '{"documents":[{"storage_path":"'"$PATH_DEVOLVIDO"'"}]}'`;
 
+// Sumário da página: o guia é longo, as âncoras evitam rolar às cegas.
+const SECTIONS = [
+  { id: "conectar", title: "Conectar um agente" },
+  { id: "autenticacao", title: "Autenticação" },
+  { id: "respostas", title: "Respostas e erros" },
+  { id: "conteudo", title: "Conteúdo estruturado" },
+  { id: "blocos", title: "Tipos de bloco" },
+  { id: "modelos", title: "Estruturas homiléticas" },
+  { id: "slides", title: "Slides" },
+  { id: "limites", title: "Limites" },
+  { id: "ordem", title: "Ordem sugerida" },
+];
+
 export default function ApiGuidePage() {
   const base = appBaseUrl();
 
   return (
     <div className="space-y-10">
+      <nav
+        aria-label="Sumário"
+        className="rounded-xl p-5"
+        style={{
+          background: "var(--vox-surface-elev)",
+          border: "1px solid var(--vox-whisper)",
+        }}
+      >
+        <p className="vox-eyebrow mb-3 text-[10px]">Sumário</p>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
+          {SECTIONS.map((s) => (
+            <li key={s.id}>
+              <a
+                href={`#${s.id}`}
+                className="text-vox-prose hover:text-vox-forest underline-offset-4 hover:underline"
+              >
+                {s.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <ApiMarkdownDoc markdown={buildApiMarkdown(base)} />
 
-      <section className="space-y-4">
+      <section id="conectar" className="space-y-4 scroll-mt-8">
         <div>
           <h2 className="vox-h2 text-xl">Conectar um agente</h2>
           <p className="vox-body mt-2 max-w-2xl text-sm">
@@ -119,7 +155,7 @@ export default function ApiGuidePage() {
         <CopyBlock code={pareamento(base)} label="Comando" />
       </section>
 
-      <section className="space-y-4">
+      <section id="autenticacao" className="space-y-4 scroll-mt-8">
         <div>
           <h2 className="vox-h2 text-xl">Autenticação</h2>
           <p className="vox-body mt-2 max-w-2xl text-sm">
@@ -137,7 +173,7 @@ export default function ApiGuidePage() {
         </p>
       </section>
 
-      <section className="space-y-4">
+      <section id="respostas" className="space-y-4 scroll-mt-8">
         <div>
           <h2 className="vox-h2 text-xl">Respostas e erros</h2>
           <p className="vox-body mt-2 max-w-2xl text-sm">
@@ -168,7 +204,7 @@ export default function ApiGuidePage() {
         </p>
       </section>
 
-      <section className="space-y-4">
+      <section id="conteudo" className="space-y-4 scroll-mt-8">
         <div>
           <h2 className="vox-h2 text-xl">Conteúdo estruturado</h2>
           <p className="vox-body mt-2 max-w-2xl text-sm">
@@ -184,12 +220,12 @@ export default function ApiGuidePage() {
           Alternativa: mandar <code className="vox-mono">text</code> em vez de{" "}
           <code className="vox-mono">sessions</code>. O parser aceita texto
           corrido ou este formato marcado, que é mais fiel. Sem os dois, o
-          conteúdo nasce com o esqueleto do modelo escolhido.
+          conteúdo nasce com o esqueleto da estrutura escolhida.
         </p>
         <CopyBlock code={TEXTO_MARCADO} label="Texto marcado" />
       </section>
 
-      <section className="space-y-4">
+      <section id="blocos" className="space-y-4 scroll-mt-8">
         <div>
           <h2 className="vox-h2 text-xl">Tipos de bloco</h2>
           <p className="vox-body mt-2 max-w-2xl text-sm">
@@ -216,9 +252,9 @@ export default function ApiGuidePage() {
         </Card>
       </section>
 
-      <section className="space-y-4">
+      <section id="modelos" className="space-y-4 scroll-mt-8">
         <div>
-          <h2 className="vox-h2 text-xl">Modelos homiléticos</h2>
+          <h2 className="vox-h2 text-xl">Estruturas homiléticas</h2>
           <p className="vox-body mt-2 max-w-2xl text-sm">
             O <code className="vox-mono">framework</code> define o esqueleto
             sugerido quando o conteúdo nasce sem sessões, e os rótulos que o
@@ -239,7 +275,7 @@ export default function ApiGuidePage() {
         </Card>
       </section>
 
-      <section className="space-y-4">
+      <section id="slides" className="space-y-4 scroll-mt-8">
         <div>
           <h2 className="vox-h2 text-xl">Slides</h2>
           <p className="vox-body mt-2 max-w-2xl text-sm">
@@ -285,7 +321,7 @@ export default function ApiGuidePage() {
         </Card>
       </section>
 
-      <section className="space-y-4">
+      <section id="limites" className="space-y-4 scroll-mt-8">
         <div>
           <h2 className="vox-h2 text-xl">Limites</h2>
         </div>
@@ -316,7 +352,7 @@ export default function ApiGuidePage() {
         </p>
       </section>
 
-      <section className="space-y-4">
+      <section id="ordem" className="space-y-4 scroll-mt-8">
         <div>
           <h2 className="vox-h2 text-xl">Ordem sugerida</h2>
         </div>

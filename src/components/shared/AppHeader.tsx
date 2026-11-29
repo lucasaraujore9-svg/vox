@@ -13,6 +13,7 @@ import { logoutAction } from "@/lib/supabase/actions";
 import { createClient } from "@/lib/supabase/server";
 import { OfflineBadge } from "@/components/shared/OfflineBadge";
 import { MobileNav } from "@/components/shared/MobileNav";
+import Link from "next/link";
 
 function initialsFromName(name: string | null | undefined, email?: string) {
   const source = (name?.trim() || email?.split("@")[0] || "VO").toUpperCase();
@@ -56,21 +57,13 @@ export async function AppHeader() {
     <header className="flex items-center justify-between gap-3 mb-8">
       <MobileNav />
       <div className="flex items-center gap-3 ml-auto">
-        <span
-          className="hidden md:inline-flex items-center gap-1.5 text-xs vox-mono text-vox-muted mr-1"
-          aria-hidden
-        >
-          Buscar Bíblia
-          <kbd
-            className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] tracking-wide"
-            style={{ borderColor: "var(--vox-whisper)", color: "var(--vox-prose)" }}
-          >
-            ⌘ ⇧ B
-          </kbd>
-        </span>
+        {/* Atalho ⌘⇧B fica só no rodapé da AppSidebar, sem duplicar aqui. */}
         <OfflineBadge />
         <DropdownMenu>
-          <DropdownMenuTrigger className="outline-none">
+          <DropdownMenuTrigger
+            className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            aria-label="Menu da conta"
+          >
             <Avatar className="size-9 cursor-pointer">
               <AvatarFallback className="bg-accent text-vox-forest text-xs font-medium">
                 {initialsFromName(displayName, email)}
@@ -88,13 +81,13 @@ export async function AppHeader() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <a href="/settings">Configurações</a>
+              <Link href="/settings">Configurações</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <a href="/settings/blocks">Cores dos blocos</a>
+              <Link href="/settings/blocks">Cores dos blocos</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <a href="/help">Ajuda</a>
+              <Link href="/help">Ajuda</Link>
             </DropdownMenuItem>
             {isAdmin ? (
               <>
@@ -103,13 +96,13 @@ export async function AppHeader() {
                   Administração
                 </DropdownMenuLabel>
                 <DropdownMenuItem asChild>
-                  <a href="/admin/users">Usuários</a>
+                  <Link href="/admin/users">Usuários</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <a href="/admin/interests">Interesses</a>
+                  <Link href="/admin/interests">Interesses</Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <a href="/admin/ai">IA</a>
+                  <Link href="/admin/ai">IA</Link>
                 </DropdownMenuItem>
               </>
             ) : null}

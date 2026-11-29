@@ -6,7 +6,6 @@
 // Sincroniza navegação com a janela popup via BroadcastChannel.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   getBlockType,
@@ -22,12 +21,18 @@ import {
 } from "@/lib/presenter/channel";
 import { ItemContent } from "@/components/present/ItemContent";
 import { stripHtml, previewSnippet } from "@/lib/editor/html";
-import { PresentThemeToggle } from "@/components/present/PresentThemeToggle";
 import {
   surfaceFor,
   usePresentTheme,
   type PresentSurface,
 } from "@/lib/presenter/theme";
+import { PresentControlBar } from "@/components/present/PresentControlBar";
+import { ProjectionStatus } from "@/components/present/ProjectionStatus";
+import {
+  useFullscreen,
+  usePresentKeys,
+  useWakeLock,
+} from "@/components/present/present-screen";
 
 /** Escala de leitura do comentário. Quem prega ajusta conforme a distância. */
 const NOTE_SIZES = {
@@ -52,7 +57,6 @@ interface PresentSlidesProps {
   sermonId: string;
   title: string;
   slides: PresentSlide[];
-  googleSlidesUrl?: string | null;
   backHref: string;
 }
 
@@ -60,7 +64,6 @@ export function PresentSlides({
   sermonId,
   title,
   slides,
-  googleSlidesUrl,
   backHref,
 }: PresentSlidesProps) {
   const [index, setIndex] = useState(0);
@@ -71,6 +74,7 @@ export function PresentSlides({
   const audienceWindowRef = useRef<Window | null>(null);
   const theme = usePresentTheme();
   const surface = surfaceFor(theme);
+  const { isFullscreen, toggleFullscreen } = useFullscreen();
 
   const total = slides.length;
   const current = slides[index];
@@ -78,6 +82,18 @@ export function PresentSlides({
 
   const goNext = useCallback(() => setIndex((i) => Math.min(i + 1, total - 1)), [total]);
   const goPrev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
+
+  const sizeIdx = NOTE_ORDER.indexOf(noteSize);
+  const stepNote = useCallback(
+    (delta: number) =>
+      setNoteSize((s) => {
+        const i = NOTE_ORDER.indexOf(s) + delta;
+        return NOTE_ORDER[Math.min(Math.max(i, 0), NOTE_ORDER.length - 1)]!;
+      }),
+    []
+  );
+  const noteLarger = useCallback(() => stepNote(1), [stepNote]);
+  const noteSmaller = useCallback(() => stepNote(-1), [stepNote]);
 
   // BroadcastChannel, sincroniza com janela popup quando ela está aberta
   useEffect(() => {
@@ -107,37 +123,15 @@ export function PresentSlides({
     postMessage(channelRef.current, { type: "navigate", index });
   }, [index]);
 
-  // Atalhos teclado
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      const t = e.target as HTMLElement;
-      if (t?.tagName === "INPUT" || t?.tagName === "TEXTAREA") return;
-      if (e.key === "ArrowRight" || e.key === " ") {
-        e.preventDefault();
-        goNext();
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        goPrev();
-      } else if (e.key === "Escape") {
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => { });
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [goNext, goPrev]);
-
-  // Wake lock
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null;
-    void (async () => {
-      try {
-        if ("wakeLock" in navigator) lock = await navigator.wakeLock.request("screen");
-      } catch {
-        // sem suporte
-      }
-    })();
-    return () => void lock?.release().catch(() => { });
-  }, []);
+  // Sem ↑ ↓: aqui eles rolam o painel do comentário.
+  usePresentKeys({
+    onNext: goNext,
+    onPrev: goPrev,
+    onToggleFullscreen: toggleFullscreen,
+    onFontLarger: showComment ? noteLarger : undefined,
+    onFontSmaller: showComment ? noteSmaller : undefined,
+  });
+  useWakeLock();
 
   function openProjection() {
     if (audienceWindowRef.current && !audienceWindowRef.current.closed) {
@@ -153,50 +147,20 @@ export function PresentSlides({
       style={{ background: surface.bg, color: surface.ink }}
     >
       <header
-        className="px-8 py-3 flex items-center justify-between gap-4"
+        className="shrink-0 px-4 sm:px-8 py-3 flex items-center justify-between gap-4"
         style={{ borderBottom: `1px solid ${surface.border}` }}
       >
-        <div className="flex items-center gap-3 min-w-0">
-          <p className="vox-mono text-xs truncate" style={{ color: surface.soft }}>
-            {title}
-          </p>
-          <span className="vox-mono text-xs" style={{ color: surface.muted }}>
-            Slide {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-          </span>
-        </div>
+        <p className="vox-mono text-xs truncate min-w-0" style={{ color: surface.soft }}>
+          {title}
+        </p>
         <div className="flex items-center gap-2 shrink-0">
-          <span
-            className="vox-mono text-xs px-3 py-1.5 rounded-full"
-            style={
-              audienceConnected
-                ? {
-                  background: surface.isDark
-                    ? "rgba(22,101,52,0.30)"
-                    : "rgba(22,101,52,0.12)",
-                  color: surface.isDark ? "#86efac" : "var(--vox-forest)",
-                }
-                : {
-                  background: surface.isDark
-                    ? "rgba(255,255,255,0.06)"
-                    : "rgba(24,24,27,0.05)",
-                  color: surface.muted,
-                }
-            }
-          >
-            {audienceConnected ? "● Projeção conectada" : "○ Sem projeção"}
-          </span>
-          <PresentThemeToggle theme={theme} surface={surface} />
+          <ProjectionStatus connected={audienceConnected} surface={surface} />
           <Button
             onClick={openProjection}
             size="sm"
             variant={audienceConnected ? "outline" : "default"}
           >
-            {audienceConnected ? "Focar janela" : "Abrir tela de projeção"}
-          </Button>
-          <Button asChild variant="ghost" size="sm">
-            <Link href={backHref} style={{ color: surface.soft }}>
-              Sair
-            </Link>
+            {audienceConnected ? "Focar projeção" : "Abrir projeção"}
           </Button>
         </div>
       </header>
@@ -204,14 +168,14 @@ export function PresentSlides({
       <main
         className={
           showComment
-            ? "flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-6 p-6 min-h-0"
-            : "flex-1 p-6 min-h-0"
+            ? "flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-6 p-4 sm:p-6 min-h-0"
+            : "flex-1 flex p-4 sm:p-6 min-h-0"
         }
       >
         {/* Slide grande à esquerda. Fundo neutro atrás da imagem: o slide traz
             o próprio fundo e não deve brigar com o da tela. */}
         <section
-          className="rounded-xl flex items-center justify-center overflow-hidden"
+          className="flex-1 rounded-xl flex items-center justify-center overflow-hidden min-h-0"
           style={{
             border: `1px solid ${surface.border}`,
             background: current?.image_url
@@ -219,14 +183,7 @@ export function PresentSlides({
               : surface.slideBg,
           }}
         >
-          {googleSlidesUrl && !current?.image_url ? (
-            <iframe
-              src={`${googleSlidesUrl.replace(/\/edit.*$/, "")}/embed?start=false&loop=false&delayms=60000&slide=${index + 1}`}
-              className="w-full h-full"
-              allow="autoplay"
-              title="Google Slides"
-            />
-          ) : !current?.image_url ? (
+          {!current?.image_url ? (
             <p
               className="text-7xl"
               style={{
@@ -251,17 +208,12 @@ export function PresentSlides({
             }}
           >
             <div
-              className="shrink-0 flex items-center justify-between gap-3 px-5 py-3"
+              className="shrink-0 px-5 py-3"
               style={{ borderBottom: `1px solid ${surface.border}` }}
             >
               <p className="vox-eyebrow" style={{ color: surface.muted }}>
                 Comentário do slide
               </p>
-              <NoteSizeControl
-                value={noteSize}
-                onChange={setNoteSize}
-                surface={surface}
-              />
             </div>
 
             <div className="flex-1 overflow-y-auto min-h-0 px-5 py-5">
@@ -288,88 +240,35 @@ export function PresentSlides({
         ) : null}
       </main>
 
-      <footer
-        className="px-8 py-3 flex items-center justify-between"
-        style={{ borderTop: `1px solid ${surface.border}` }}
+      <PresentControlBar
+        surface={surface}
+        theme={theme}
+        index={index}
+        total={total}
+        onPrev={goPrev}
+        onNext={goNext}
+        font={
+          showComment
+            ? {
+              onSmaller: noteSmaller,
+              onLarger: noteLarger,
+              canSmaller: sizeIdx > 0,
+              canLarger: sizeIdx < NOTE_ORDER.length - 1,
+            }
+            : undefined
+        }
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
+        backHref={backHref}
       >
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={goPrev}
-            disabled={index === 0}
-            style={{ color: surface.ink }}
-          >
-            ◀ Anterior
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={goNext}
-            disabled={index === total - 1}
-            style={{ color: surface.ink }}
-          >
-            Próximo ▶
-          </Button>
-          <span
-            className="vox-mono text-xs ml-3 hidden sm:inline"
-            style={{ color: surface.muted }}
-          >
-            ← / → / espaço
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowComment((s) => !s)}
-            style={{ color: surface.soft }}
-          >
-            {showComment ? "Só slide" : "Slide + comentário"}
-          </Button>
-        </div>
-      </footer>
-    </div>
-  );
-}
-
-/** Controle A− / A+ do tamanho do comentário. */
-function NoteSizeControl({
-  value,
-  onChange,
-  surface,
-}: {
-  value: NoteSize;
-  onChange: (next: NoteSize) => void;
-  surface: PresentSurface;
-}) {
-  const i = NOTE_ORDER.indexOf(value);
-  function step(delta: number) {
-    const next = NOTE_ORDER[Math.min(Math.max(i + delta, 0), NOTE_ORDER.length - 1)];
-    if (next) onChange(next);
-  }
-  return (
-    <div className="flex items-center gap-1 shrink-0">
-      <button
-        type="button"
-        onClick={() => step(-1)}
-        disabled={i === 0}
-        aria-label="Diminuir o texto"
-        className="size-7 rounded flex items-center justify-center transition-colors hover:bg-black/5 disabled:opacity-30"
-        style={{ color: surface.muted, fontSize: "13px" }}
-      >
-        A−
-      </button>
-      <button
-        type="button"
-        onClick={() => step(1)}
-        disabled={i === NOTE_ORDER.length - 1}
-        aria-label="Aumentar o texto"
-        className="size-7 rounded flex items-center justify-center transition-colors hover:bg-black/5 disabled:opacity-30"
-        style={{ color: surface.muted, fontSize: "16px" }}
-      >
-        A+
-      </button>
+        <button
+          type="button"
+          onClick={() => setShowComment((s) => !s)}
+          className={`h-8 px-2 mr-1 rounded-md text-sm transition-colors ${surface.isDark ? "hover:bg-white/10" : "hover:bg-[rgba(22,101,52,0.08)]"}`}
+        >
+          {showComment ? "Esconder comentário" : "Mostrar comentário"}
+        </button>
+      </PresentControlBar>
     </div>
   );
 }

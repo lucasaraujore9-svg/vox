@@ -211,7 +211,7 @@ export function InteractiveEditorDemo() {
         }}
       >
         <span className="vox-mono text-[10px] uppercase tracking-wider text-vox-muted shrink-0 pr-2">
-          Modelo
+          Estrutura
         </span>
         {VOX_FRAMEWORKS.map((m) => {
           const active = m.id === modelId;

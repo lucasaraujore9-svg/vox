@@ -3,17 +3,8 @@
 // Menu "..." no header do editor. Concentra todas as ações secundárias.
 // Quando o manuscrito está arquivado, exibe "Desarquivar" + "Apagar permanente".
 
-import { useEffect, useState } from "react";
-import {
-  Archive,
-  ArchiveRestore,
-  FileDown,
-  FolderTree,
-  Info,
-  Lightbulb,
-  MoreHorizontal,
-  Trash2,
-} from "lucide-react";
+import { useState } from "react";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,17 +39,14 @@ export function SermonActionsMenu({
   const [trashOpen, setTrashOpen] = useState(false);
   const [permDeleteOpen, setPermDeleteOpen] = useState(false);
   const [linkSeriesOpen, setLinkSeriesOpen] = useState(false);
-  const [isDemoMode, setIsDemoMode] = useState(false);
-
-  useEffect(() => {
-    setIsDemoMode(!process.env.NEXT_PUBLIC_SUPABASE_URL);
-  }, []);
+  // NEXT_PUBLIC_* é inlinado no build: igual no servidor e no cliente.
+  const isDemoMode = !process.env.NEXT_PUBLIC_SUPABASE_URL;
 
   function handleExport(format: "pdf" | "docx" | "txt") {
     if (isDemoMode) {
       toast.error("Modo demo", {
         description:
-          "Configure Supabase em .env.local pra exportar manuscritos.",
+          "Configure Supabase em .env.local pra exportar esboços.",
       });
       return;
     }
@@ -71,12 +59,12 @@ export function SermonActionsMenu({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             aria-label="Mais ações"
             className="px-2"
           >
-            <MoreHorizontal className="size-4" />
+            <VoxIcon name="more-horizontal" className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
@@ -84,21 +72,21 @@ export function SermonActionsMenu({
             Organização
           </DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => setLinkSeriesOpen(true)}>
-            <FolderTree className="size-4 mr-2" />
+            <VoxIcon name="tree" className="size-4 mr-2" />
             {sermon.series ? "Mudar de série…" : "Vincular a série…"}
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
           <DropdownMenuLabel className="vox-eyebrow text-[10px]">
-            Sobre este manuscrito
+            Sobre este esboço
           </DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => setMetadataOpen(true)}>
-            <Info className="size-4 mr-2" />
-            Metadados
+            <VoxIcon name="info" className="size-4 mr-2" />
+            Detalhes…
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setHintOpen(true)}>
-            <Lightbulb className="size-4 mr-2" />
-            Dica do modelo
+            <VoxIcon name="lightbulb" className="size-4 mr-2" />
+            Dica da estrutura
           </DropdownMenuItem>
 
           <DropdownMenuSeparator />
@@ -106,15 +94,15 @@ export function SermonActionsMenu({
             Exportar
           </DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => handleExport("pdf")}>
-            <FileDown className="size-4 mr-2" />
+            <VoxIcon name="download" className="size-4 mr-2" />
             Exportar PDF
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => handleExport("docx")}>
-            <FileDown className="size-4 mr-2" />
+            <VoxIcon name="download" className="size-4 mr-2" />
             Exportar DOCX
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => handleExport("txt")}>
-            <FileDown className="size-4 mr-2" />
+            <VoxIcon name="download" className="size-4 mr-2" />
             Exportar TXT
           </DropdownMenuItem>
 
@@ -122,28 +110,28 @@ export function SermonActionsMenu({
           {isArchived ? (
             <>
               <DropdownMenuItem onSelect={() => setArchiveOpen(true)}>
-                <ArchiveRestore className="size-4 mr-2" />
+                <VoxIcon name="unarchive" className="size-4 mr-2" />
                 Tirar do arquivo
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => setPermDeleteOpen(true)}
                 className="text-vox-destructive focus:text-vox-destructive"
               >
-                <Trash2 className="size-4 mr-2" />
+                <VoxIcon name="trash" className="size-4 mr-2" />
                 Apagar permanentemente
               </DropdownMenuItem>
             </>
           ) : (
             <>
               <DropdownMenuItem onSelect={() => setArchiveOpen(true)}>
-                <Archive className="size-4 mr-2" />
+                <VoxIcon name="archive" className="size-4 mr-2" />
                 Arquivar
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => setTrashOpen(true)}
                 className="text-vox-destructive focus:text-vox-destructive"
               >
-                <Trash2 className="size-4 mr-2" />
+                <VoxIcon name="trash" className="size-4 mr-2" />
                 Mover para lixeira
               </DropdownMenuItem>
             </>

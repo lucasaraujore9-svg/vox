@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import {
   Card,
   CardContent,
@@ -53,9 +54,11 @@ export function ApiMarkdownDoc({ markdown }: { markdown: string }) {
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-3">
           <Button type="button" onClick={copiar}>
+            <VoxIcon name={copiado ? "check" : "copy"} />
             {copiado ? "Copiado" : "Copiar tudo"}
           </Button>
           <Button type="button" variant="ghost" onClick={baixar}>
+            <VoxIcon name="download" />
             Baixar vox-api.md
           </Button>
           <span className="vox-mono self-center text-xs text-vox-muted">

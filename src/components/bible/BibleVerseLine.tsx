@@ -1,13 +1,13 @@
 "use client";
 
-// Linha de versículo no leitor. Hover mostra menu de ações:
+// Linha de versículo no leitor. Hover (mouse) mostra menu de ações; no toque
+// o botão fica sempre visível:
 //   - Copiar referência
 //   - Copiar texto + ref
 //   - Inserir num esboço (placeholder; conectar quando houver "sermão ativo" no contexto)
 
-import { useState } from "react";
 import { toast } from "sonner";
-import { MoreHorizontal, Copy, Link as LinkIcon, FilePlus } from "lucide-react";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,7 +30,6 @@ export function BibleVerseLine({
   number,
   text,
 }: BibleVerseLineProps) {
-  const [hovered, setHovered] = useState(false);
   const canonical = `${bookName} ${chapter}:${number}`;
 
   async function copyReference() {
@@ -54,8 +53,6 @@ export function BibleVerseLine({
   return (
     <div
       id={`v${number}`}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       className={cn(
         "group flex items-baseline gap-3 py-1.5 px-2 -mx-2 rounded-md transition-colors",
         "hover:bg-vox-surface-deep/50"
@@ -81,7 +78,8 @@ export function BibleVerseLine({
       <div
         className={cn(
           "shrink-0 transition-opacity",
-          hovered ? "opacity-100" : "opacity-0"
+          "pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100",
+          "pointer-fine:focus-within:opacity-100 pointer-fine:has-[[data-state=open]]:opacity-100"
         )}
       >
         <DropdownMenu>
@@ -89,15 +87,15 @@ export function BibleVerseLine({
             className="size-7 inline-flex items-center justify-center rounded-md text-vox-muted hover:text-vox-ink hover:bg-accent"
             aria-label="Ações do versículo"
           >
-            <MoreHorizontal className="size-3.5" />
+            <VoxIcon name="more-horizontal" className="size-3.5" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuItem onSelect={copyVerse}>
-              <Copy className="size-4 mr-2" />
+              <VoxIcon name="copy" className="size-4 mr-2" />
               Copiar versículo
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={copyReference}>
-              <LinkIcon className="size-4 mr-2" />
+              <VoxIcon name="link" className="size-4 mr-2" />
               Copiar referência
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -105,7 +103,7 @@ export function BibleVerseLine({
                 window.location.href = `/sermons/new?reference=${encodeURIComponent(canonical)}`;
               }}
             >
-              <FilePlus className="size-4 mr-2" />
+              <VoxIcon name="file-plus" className="size-4 mr-2" />
               Começar sermão daqui
             </DropdownMenuItem>
           </DropdownMenuContent>

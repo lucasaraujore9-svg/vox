@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 
 export const metadata = { title: "Estudo guiado" };
 
@@ -46,21 +47,16 @@ const MOCK_MODULES = [
   },
 ];
 
-const CATEGORY_COLOR: Record<string, string> = {
-  "homilética": "var(--vox-forest)",
-  "hermenêutica": "var(--vox-fw-textual)",
-  "teologia": "var(--vox-fw-narrativo)",
-  "comunicação": "var(--vox-gold)",
-  "liderança": "var(--vox-fw-topico)",
-  "discipulado": "var(--vox-fw-livre)",
-};
+// Um acento só na tela (Forest). Gold é das referências bíblicas e as cores de
+// framework são dos modelos homiléticos, não de categorias de estudo.
+const ACCENT = "var(--vox-forest)";
 
 export default function StudyIndexPage() {
   return (
     <div className="space-y-8 max-w-6xl">
       <header>
         <p className="vox-eyebrow">Formação</p>
-        <h1 className="vox-h1 mt-3">Estudo guiado</h1>
+        <h1 className="vox-h1 mt-3">Estudo Guiado</h1>
         <p className="vox-body mt-3 max-w-xl">
           Trilhas curtas para afiar a homilética, a hermenêutica e a presença pastoral. Cada
           sessão termina com notas em blocos e a opção de gerar um sermão a partir delas.
@@ -69,26 +65,17 @@ export default function StudyIndexPage() {
 
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {MOCK_MODULES.map((module) => {
-          const accent = CATEGORY_COLOR[module.category] ?? "var(--vox-forest)";
           const done = module.progress >= 100;
           return (
             <Card key={module.id} className="relative">
               <span
                 className="absolute left-0 top-6 bottom-6 w-1 rounded-r"
-                style={{ background: accent }}
+                style={{ background: ACCENT }}
                 aria-hidden
               />
               <CardHeader>
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="size-2 rounded-full"
-                      style={{ background: accent }}
-                    />
-                    <p className="vox-eyebrow capitalize" style={{ color: accent }}>
-                      {module.category}
-                    </p>
-                  </div>
+                  <p className="vox-eyebrow capitalize">{module.category}</p>
                   {done ? (
                     <Badge variant="secondary" className="text-xs font-normal">
                       Concluído
@@ -113,10 +100,11 @@ export default function StudyIndexPage() {
                   </span>
                   <Link
                     href={`/study/${module.id}`}
-                    className="text-sm font-medium hover:underline underline-offset-4"
-                    style={{ color: accent }}
+                    className="inline-flex items-center gap-1 py-1 text-sm font-medium hover:underline underline-offset-4"
+                    style={{ color: ACCENT }}
                   >
-                    {done ? "Revisar" : module.progress > 0 ? "Continuar" : "Começar"} →
+                    {done ? "Revisar" : module.progress > 0 ? "Continuar" : "Começar"}
+                    <VoxIcon name="arrow-right" size={14} />
                   </Link>
                 </div>
                 {module.progress > 0 && module.progress < 100 ? (
@@ -126,7 +114,7 @@ export default function StudyIndexPage() {
                   >
                     <div
                       className="h-full rounded-full"
-                      style={{ width: `${module.progress}%`, background: accent }}
+                      style={{ width: `${module.progress}%`, background: ACCENT }}
                     />
                   </div>
                 ) : null}

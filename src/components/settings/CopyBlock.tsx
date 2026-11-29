@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { cn } from "@/lib/utils";
 
 export function CopyBlock({
@@ -42,6 +43,7 @@ export function CopyBlock({
         onClick={copy}
         className="absolute top-2 right-2"
       >
+        <VoxIcon name={copied ? "check" : "copy"} />
         {copied ? "Copiado" : "Copiar"}
       </Button>
     </div>

@@ -23,6 +23,7 @@ import {
   listSermonVersions,
 } from "@/lib/sermons/versions";
 import type { MockVersion } from "@/lib/mocks/versions";
+import { suspendAutoSave } from "@/hooks/useAutoSave";
 
 interface VersionsDialogProps {
   sermonId: string;
@@ -99,8 +100,11 @@ export function VersionsDialog({
       if (!result.ok) {
         setError(result.error ?? "Erro ao restaurar");
       } else {
-        setFeedback("Versão restaurada. Recarregue a página pra ver as mudanças.");
-        setConfirmingId(null);
+        // Recarrega pra trazer a versão restaurada. O auto-save fica suspenso
+        // pra não regravar por cima o conteúdo antigo que está na memória.
+        setFeedback("Versão restaurada. Recarregando…");
+        suspendAutoSave();
+        window.location.reload();
       }
     });
   }
@@ -237,7 +241,7 @@ export function VersionsDialog({
                 />
               </div>
               <p className="text-xs text-vox-muted">
-                A versão captura o estado atual do título, modelo, referência bíblica e
+                A versão captura o estado atual do título, estrutura, referência bíblica e
                 conteúdo. Auto-saves silenciosos não criam versão, só este botão.
               </p>
             </div>

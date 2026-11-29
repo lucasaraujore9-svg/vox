@@ -11,19 +11,7 @@ import { useState } from "react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import type { Editor } from "@tiptap/react";
 import { toast } from "sonner";
-import {
-  Bold,
-  Italic,
-  Underline,
-  Strikethrough,
-  Heading2,
-  Quote,
-  Link2,
-  BookMarked,
-  Highlighter,
-  Palette,
-  Telescope,
-} from "lucide-react";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { cn } from "@/lib/utils";
 import { findFirstReference } from "@/lib/bible/parser";
 import type { BibleVersionId } from "@/lib/bible/versions";
@@ -189,35 +177,35 @@ export function BubbleToolbar({
           onClick={fire(() => editor.chain().focus().toggleBold().run())}
           label="Negrito (⌘B)"
         >
-          <Bold className="size-3.5" />
+          <VoxIcon name="bold" className="size-3.5" />
         </ToolbarButton>
         <ToolbarButton
           active={editor.isActive("italic")}
           onClick={fire(() => editor.chain().focus().toggleItalic().run())}
           label="Itálico (⌘I)"
         >
-          <Italic className="size-3.5" />
+          <VoxIcon name="italic" className="size-3.5" />
         </ToolbarButton>
         <ToolbarButton
           active={editor.isActive("underline")}
           onClick={fire(() => editor.chain().focus().toggleUnderline().run())}
           label="Sublinhado (⌘U)"
         >
-          <Underline className="size-3.5" />
+          <VoxIcon name="underline" className="size-3.5" />
         </ToolbarButton>
         <ToolbarButton
           active={editor.isActive("strike")}
           onClick={fire(() => editor.chain().focus().toggleStrike().run())}
           label="Tachado"
         >
-          <Strikethrough className="size-3.5" />
+          <VoxIcon name="strike" className="size-3.5" />
         </ToolbarButton>
 
         <Divider />
 
         <ColorPicker
           label="Cor do texto"
-          icon={<Palette className="size-3.5" />}
+          icon={<VoxIcon name="palette" className="size-3.5" />}
           swatches={TEXT_COLORS}
           activeValue={
             (editor.getAttributes("textStyle").color as string | undefined) ?? ""
@@ -232,7 +220,7 @@ export function BubbleToolbar({
         />
         <ColorPicker
           label="Marca-texto"
-          icon={<Highlighter className="size-3.5" />}
+          icon={<VoxIcon name="highlighter" className="size-3.5" />}
           swatches={HIGHLIGHT_COLORS}
           activeValue={
             (editor.getAttributes("highlight").color as string | undefined) ?? ""
@@ -255,21 +243,21 @@ export function BubbleToolbar({
           )}
           label="Subtítulo"
         >
-          <Heading2 className="size-3.5" />
+          <VoxIcon name="heading" className="size-3.5" />
         </ToolbarButton>
         <ToolbarButton
           active={editor.isActive("blockquote")}
           onClick={fire(() => editor.chain().focus().toggleBlockquote().run())}
           label="Citação"
         >
-          <Quote className="size-3.5" />
+          <VoxIcon name="quote" className="size-3.5" />
         </ToolbarButton>
         <ToolbarButton
           active={editor.isActive("link")}
           onClick={fire(promptLink)}
           label="Link"
         >
-          <Link2 className="size-3.5" />
+          <VoxIcon name="link" className="size-3.5" />
         </ToolbarButton>
 
         <Divider />
@@ -282,14 +270,14 @@ export function BubbleToolbar({
               : "Inserir versículo bíblico (selecione uma referência)"
           }
         >
-          <BookMarked className="size-3.5" />
+          <VoxIcon name="book" className="size-3.5" />
         </ToolbarButton>
 
         <ToolbarButton
           onClick={fire(openExegesisForSelection)}
           label="Fazer exegese do capítulo (selecione uma referência)"
         >
-          <Telescope className="size-3.5" />
+          <VoxIcon name="telescope" className="size-3.5" />
         </ToolbarButton>
       </div>
     </BubbleMenu>

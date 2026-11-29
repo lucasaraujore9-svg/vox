@@ -7,10 +7,10 @@ export const metadata = { title: "Offline" };
 
 export default function OfflinePage() {
   return (
-    <main className="min-h-screen flex items-center justify-center px-6 py-10">
-      <div className="max-w-md text-center space-y-5">
+    <main className="min-h-screen flex items-center px-6 sm:px-10 py-10">
+      <div className="w-full max-w-md mx-auto space-y-5">
         <p className="vox-eyebrow">Sem conexão</p>
-        <h1 className="vox-h1">Você está offline</h1>
+        <h1 className="vox-h1">Você Está Offline</h1>
         <p className="vox-body">
           Esta página ainda não está disponível offline. Volte ao{" "}
           <Link
@@ -19,7 +19,7 @@ export default function OfflinePage() {
           >
             painel
           </Link>{" "}
-          ou abra um manuscrito que você já visitou, o conteúdo continua
+          ou abra um esboço que você já visitou, o conteúdo continua
           editável e será sincronizado quando a conexão voltar.
         </p>
         <p className="vox-mono text-xs text-vox-muted">

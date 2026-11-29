@@ -21,14 +21,20 @@ export default function AuthLayout({
             Manuscritos cuidadosos. Pregação sem fricção.
           </h2>
           <p className="vox-body mt-5">
-            Prepare em modelos homiléticos, pregue em modo apresentação,
+            Prepare em estruturas homiléticas, pregue em modo apresentação,
             arquive cada sermão para a memória do ministério.
           </p>
         </div>
         <p className="vox-mono text-xs text-vox-muted">© VOX</p>
       </aside>
       <main className="flex flex-col justify-center px-6 sm:px-10 py-12">
-        <div className="w-full max-w-sm mx-auto">{children}</div>
+        <div className="w-full max-w-sm mx-auto">
+          {/* No celular a coluna da marca some; o wordmark leva de volta ao início. */}
+          <Link href="/" className="inline-flex mb-10 lg:hidden" aria-label="VOX">
+            <VoxWordmark height={26} priority />
+          </Link>
+          {children}
+        </div>
       </main>
     </div>
   );

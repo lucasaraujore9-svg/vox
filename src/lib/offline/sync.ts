@@ -33,6 +33,21 @@ export async function syncPendingSermons(): Promise<SyncResult> {
 
   for (const record of pending) {
     try {
+      // Rascunho de comentário de slide (fallbackId "slide:<id>" no
+      // SlidesPanel). Vai pra slides.comment_items, não pra sermons.
+      if (record.id.startsWith("slide:")) {
+        const { error } = await supabase
+          .from("slides")
+          .update({
+            comment_items: record.payload as TablesUpdate<"slides">["comment_items"],
+          })
+          .eq("id", record.id.slice("slide:".length));
+        if (error) throw error;
+        await markSynced(record.id);
+        result.succeeded += 1;
+        continue;
+      }
+
       // Confere remote updated_at, last-write-wins
       const { data: remote } = await supabase
         .from("sermons")

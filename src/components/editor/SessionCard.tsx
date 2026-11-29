@@ -28,6 +28,7 @@ import type { BibleVersionId } from "@/lib/bible/versions";
 import { InlineReferenceHints } from "@/components/bible/InlineReferenceHints";
 import { RichTextItem } from "@/components/editor/RichTextItem";
 import { cn } from "@/lib/utils";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 
 const ROLE_LABEL: Record<SessionRole, string> = {
   introducao: "Introdução",
@@ -126,7 +127,7 @@ export function SessionCard({
                  já comunica o papel da sessão durante a leitura. */}
               <Badge
                 variant="outline"
-                className="text-[10px] font-normal opacity-0 group-hover:opacity-60 transition-opacity"
+                className="text-[10px] font-normal opacity-60 md:opacity-0 md:group-hover:opacity-60 transition-opacity"
                 style={{ borderColor: accent, color: accent }}
               >
                 {ROLE_LABEL[session.role]}
@@ -168,7 +169,7 @@ export function SessionCard({
                 aria-label="Mover sessão para cima"
                 title="Mover sessão para cima"
               >
-                ↑
+                <VoxIcon name="chevron-up" className="size-4" />
               </button>
               <button
                 type="button"
@@ -178,7 +179,7 @@ export function SessionCard({
                 aria-label="Mover sessão para baixo"
                 title="Mover sessão para baixo"
               >
-                ↓
+                <VoxIcon name="chevron-down" className="size-4" />
               </button>
             </>
           ) : null}
@@ -190,14 +191,14 @@ export function SessionCard({
               aria-label="Remover sessão"
               title="Remover sessão"
             >
-              ✕
+              <VoxIcon name="x" className="size-3.5" />
             </button>
           ) : null}
         </div>
       </header>
 
       {!minimal && suggestions && suggestions.missing.length > 0 ? (
-        <p className="text-[11px] text-vox-muted mb-4 pl-[19px] opacity-0 group-hover:opacity-100 transition-opacity">
+        <p className="text-[11px] text-vox-muted mb-4 pl-[19px] md:opacity-0 md:group-hover:opacity-100 transition-opacity">
           Sugestões:{" "}
           {suggestions.missing.map((id, idx) => {
             const block = getBlockType(id);
@@ -374,9 +375,10 @@ function SessionItemRow({
                   {displayLabel}
                 </p>
                 {/* Chevron, só aparece no hover do item; reduz ruído visual. */}
-                <span className="text-vox-muted text-xs opacity-0 group-hover:opacity-100 transition-opacity">
-                  ▾
-                </span>
+                <VoxIcon
+                  name="chevron-down"
+                  className="size-3 text-vox-muted opacity-60 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
                 {VOX_BLOCK_TYPES.map((b) => (
@@ -439,7 +441,7 @@ function SessionItemRow({
                   aria-label="Mover item para cima"
                   title="Mover para cima"
                 >
-                  ↑
+                  <VoxIcon name="chevron-up" className="size-4" />
                 </button>
                 <button
                   type="button"
@@ -449,7 +451,7 @@ function SessionItemRow({
                   aria-label="Mover item para baixo"
                   title="Mover para baixo"
                 >
-                  ↓
+                  <VoxIcon name="chevron-down" className="size-4" />
                 </button>
               </>
             ) : null}
@@ -461,7 +463,7 @@ function SessionItemRow({
                 aria-label="Remover item"
                 title="Remover item"
               >
-                ✕
+                <VoxIcon name="x" className="size-3.5" />
               </button>
             ) : null}
           </div>
@@ -503,7 +505,7 @@ function SessionItemRow({
                 className="size-7 md:size-5 inline-flex items-center justify-center text-xs text-vox-muted hover:text-vox-ink disabled:opacity-30 disabled:cursor-not-allowed rounded"
                 aria-label="Mover parágrafo para cima"
               >
-                ↑
+                <VoxIcon name="chevron-up" className="size-4" />
               </button>
               <button
                 type="button"
@@ -512,7 +514,7 @@ function SessionItemRow({
                 className="size-7 md:size-5 inline-flex items-center justify-center text-xs text-vox-muted hover:text-vox-ink disabled:opacity-30 disabled:cursor-not-allowed rounded"
                 aria-label="Mover parágrafo para baixo"
               >
-                ↓
+                <VoxIcon name="chevron-down" className="size-4" />
               </button>
             </>
           ) : null}
@@ -523,7 +525,7 @@ function SessionItemRow({
               className="size-7 md:size-auto inline-flex items-center justify-center text-xs text-vox-muted hover:text-vox-destructive"
               aria-label="Remover parágrafo"
             >
-              ✕
+              <VoxIcon name="x" className="size-3.5" />
             </button>
           ) : null}
         </div>

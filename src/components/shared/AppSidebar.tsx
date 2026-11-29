@@ -6,22 +6,9 @@
 //   colapsado (64px)  → mostra só monograma V + ícones com tooltip on hover
 // Ativa item conforme pathname (match exato OU prefix-of /href/...).
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Archive,
-  BookMarked,
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  GraduationCap,
-  Home,
-  Settings,
-  StickyNote,
-  Upload,
-} from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -30,36 +17,74 @@ import {
 } from "@/components/ui/tooltip";
 import { VoxWordmark } from "@/components/brand/VoxWordmark";
 import { VoxMark } from "@/components/brand/VoxMark";
+import { VoxIcon, type VoxIconName } from "@/components/brand/VoxIcon";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Início", icon: Home },
-  { href: "/sermons", label: "Esboços", icon: FileText },
-  { href: "/notes", label: "Notas", icon: StickyNote },
-  { href: "/sermons?view=arquivo", label: "Arquivados", icon: Archive },
-  { href: "/bible", label: "Bíblia", icon: BookMarked },
-  { href: "/courses", label: "Cursos", icon: GraduationCap },
-  { href: "/study", label: "Estudo", icon: BookOpen },
-  { href: "/import", label: "Importar", icon: Upload },
-  { href: "/settings", label: "Configurações", icon: Settings },
-] as const;
+// Fonte única dos itens de navegação; MobileNav importa daqui.
+export const NAV_ITEMS = [
+  { href: "/dashboard", label: "Início", icon: "home" },
+  { href: "/sermons", label: "Esboços", icon: "draft" },
+  { href: "/notes", label: "Notas", icon: "note" },
+  { href: "/sermons?view=arquivo", label: "Arquivados", icon: "archive" },
+  { href: "/bible", label: "Bíblia", icon: "book" },
+  { href: "/courses", label: "Cursos", icon: "graduation-cap" },
+  { href: "/study", label: "Estudo", icon: "book-open" },
+  { href: "/import", label: "Importar", icon: "upload" },
+  { href: "/settings", label: "Configurações", icon: "settings" },
+] as const satisfies ReadonlyArray<{ href: string; label: string; icon: VoxIconName }>;
+
+// Itens com query (?view=arquivo) só ativam quando a query bate.
+export function isNavItemActive(
+  href: string,
+  pathname: string,
+  isArchiveView: boolean
+): boolean {
+  if (href === "/sermons?view=arquivo") {
+    return pathname === "/sermons" && isArchiveView;
+  }
+  if (href === "/sermons") {
+    return (
+      (pathname === "/sermons" && !isArchiveView) ||
+      pathname.startsWith("/sermons/")
+    );
+  }
+  if (pathname === href) return true;
+  if (href === "/dashboard") return false;
+  return pathname.startsWith(href + "/");
+}
 
 const STORAGE_KEY = "vox.sidebar-collapsed";
+const COLLAPSE_EVENT = "vox:sidebar-collapsed";
+// Fallback quando localStorage está indisponível.
+let memoryCollapsed = false;
+
+function subscribeCollapsed(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(COLLAPSE_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(COLLAPSE_EVENT, onChange);
+  };
+}
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === "1";
+  } catch {
+    return memoryCollapsed;
+  }
+}
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  // SSR-safe: servidor e hidratação usam `false` (expandido), depois lê o
+  // localStorage, sem hydration mismatch.
+  const collapsed = useSyncExternalStore(
+    subscribeCollapsed,
+    readCollapsed,
+    () => false
+  );
   const [isArchiveView, setIsArchiveView] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    try {
-      setCollapsed(localStorage.getItem(STORAGE_KEY) === "1");
-    } catch {
-      // localStorage indisponível
-    }
-  }, []);
 
   // Detecta ?view=arquivo via window.location pra evitar prerender bailout
   // que viria de useSearchParams() sem suspense boundary.
@@ -76,35 +101,20 @@ export function AppSidebar() {
   }, [pathname]);
 
   function toggle() {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
-      } catch {
-        // ignora
-      }
-      return next;
-    });
+    const next = !collapsed;
+    memoryCollapsed = next;
+    try {
+      localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
+    } catch {
+      // localStorage indisponível, fica só em memória
+    }
+    window.dispatchEvent(new Event(COLLAPSE_EVENT));
   }
 
-  // SSR-safe: até montar, renderiza expandido pra evitar hydration mismatch
-  const showCollapsed = mounted && collapsed;
+  const showCollapsed = collapsed;
 
-  function isActive(href: string): boolean {
-    // Itens com query (?view=arquivo) só ativam quando a query bate.
-    if (href === "/sermons?view=arquivo") {
-      return pathname === "/sermons" && isArchiveView;
-    }
-    if (href === "/sermons") {
-      return (
-        (pathname === "/sermons" && !isArchiveView) ||
-        pathname.startsWith("/sermons/")
-      );
-    }
-    if (pathname === href) return true;
-    if (href === "/dashboard") return false;
-    return pathname.startsWith(href + "/");
-  }
+  const isActive = (href: string) =>
+    isNavItemActive(href, pathname, isArchiveView);
 
   return (
     <TooltipProvider delayDuration={250}>
@@ -140,11 +150,10 @@ export function AppSidebar() {
             aria-label={showCollapsed ? "Expandir menu" : "Recolher menu"}
             title={showCollapsed ? "Expandir menu" : "Recolher menu"}
           >
-            {showCollapsed ? (
-              <ChevronRight className="size-4" />
-            ) : (
-              <ChevronLeft className="size-4" />
-            )}
+            <VoxIcon
+              name={showCollapsed ? "chevron-right" : "chevron-left"}
+              className="size-4"
+            />
           </button>
         </div>
 
@@ -157,7 +166,6 @@ export function AppSidebar() {
         >
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.href);
-            const Icon = item.icon;
             const linkClasses = cn(
               "flex items-center rounded-md transition-colors",
               showCollapsed
@@ -169,7 +177,7 @@ export function AppSidebar() {
             );
             const link = (
               <Link href={item.href} className={linkClasses}>
-                <Icon className="size-4 shrink-0" />
+                <VoxIcon name={item.icon} className="size-4" />
                 {!showCollapsed ? <span>{item.label}</span> : null}
               </Link>
             );

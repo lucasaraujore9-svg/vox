@@ -7,6 +7,7 @@
 // - Escuta vox:open-exegesis disparado pelo BubbleMenu do editor
 //   para abrir automaticamente com livro + capítulo pré-preenchidos
 
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -201,8 +202,14 @@ export function ExegesisSidePanel({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="outline" size="sm">
-          Exegeses ({initialExegeses.length})
+        <Button variant="ghost" size="sm" aria-label="Exegeses">
+          <VoxIcon name="telescope" className="size-4 sm:mr-1" />
+          <span className="hidden sm:inline">Exegeses</span>
+          {initialExegeses.length > 0 ? (
+            <span className="vox-mono text-[11px] text-vox-muted ml-1">
+              {initialExegeses.length}
+            </span>
+          ) : null}
         </Button>
       </SheetTrigger>
       <SheetContent
@@ -438,12 +445,7 @@ function UpgradePrompt({
         className="mx-auto size-12 rounded-full flex items-center justify-center"
         style={{ background: "var(--vox-forest-soft)" }}
       >
-        <span
-          className="vox-mono text-lg"
-          style={{ color: "var(--vox-forest)" }}
-        >
-          ✻
-        </span>
+        <VoxIcon name="telescope" className="size-5" style={{ color: "var(--vox-forest)" }} />
       </div>
       {plan === "manuscrito" ? (
         <>

@@ -4,6 +4,8 @@
 import { NotesWorkspace } from "@/components/notes/NotesWorkspace";
 import { listNotes } from "@/lib/notes/queries";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 
 export const metadata = { title: "Notas" };
 
@@ -24,13 +26,13 @@ export default async function NotesPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-end justify-between gap-4 flex-wrap">
+      <header className="flex items-end justify-between gap-6 flex-wrap">
         <div>
           <p className="vox-eyebrow">
             {archivedView ? "Arquivadas" : "Inbox pastoral"}
           </p>
           <h1 className="vox-h1 mt-3">
-            {archivedView ? "Notas arquivadas" : "Notas"}
+            {archivedView ? "Notas Arquivadas" : "Notas"}
           </h1>
           <p className="vox-body mt-3 max-w-xl">
             {archivedView
@@ -39,16 +41,19 @@ export default async function NotesPage({ searchParams }: PageProps) {
           </p>
         </div>
         {archivedView ? (
-          <Link
-            href="/notes"
-            className="text-sm text-vox-prose hover:text-vox-ink"
-          >
-            ← Voltar pras ativas
-          </Link>
+          <Button asChild variant="outline">
+            <Link href="/notes">
+              <VoxIcon name="arrow-left" />
+              Voltar pras ativas
+            </Link>
+          </Button>
         ) : null}
       </header>
 
+      {/* key: o estado do workspace nasce da lista; trocar de vista sem
+          remontar deixaria a lista anterior na tela. */}
       <NotesWorkspace
+        key={archivedView ? "arquivo" : "ativas"}
         initialNotes={notes}
         initialSelectedId={params.id}
         archivedView={archivedView}

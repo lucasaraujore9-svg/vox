@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { VOX_FRAMEWORKS } from "@/lib/mocks/frameworks";
 import { VoxWordmark } from "@/components/brand/VoxWordmark";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 
 export const metadata = {
-  title: "Modelos Homiléticos",
+  title: "Estruturas Homiléticas",
   description: "Seis estruturas de pregação. Uma para cada postura no púlpito.",
 };
 
@@ -35,7 +36,7 @@ export default function FrameworksPage() {
 
       <section className="max-w-6xl mx-auto mt-16">
         <p className="vox-eyebrow">Biblioteca</p>
-        <h1 className="vox-h1 mt-3">Modelos homiléticos</h1>
+        <h1 className="vox-h1 mt-3">Estruturas Homiléticas</h1>
         <p className="vox-body mt-5 max-w-2xl">
           Seis estruturas testadas no púlpito. Cada uma é uma postura, não uma fórmula.
           Escolha conforme o texto, a congregação e o momento.
@@ -87,10 +88,11 @@ export default function FrameworksPage() {
               <div className="mt-7 flex">
                 <Link
                   href={`/sermons/new?framework=${fw.id}`}
-                  className="text-sm font-medium hover:underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium hover:underline underline-offset-4"
                   style={{ color: accent }}
                 >
-                  Usar este modelo →
+                  Usar esta estrutura
+                  <VoxIcon name="arrow-right" size={14} />
                 </Link>
               </div>
             </article>

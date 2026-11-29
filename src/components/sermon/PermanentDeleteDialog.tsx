@@ -82,7 +82,7 @@ export function PermanentDeleteDialog({
 
         <div className="space-y-2">
           <Label htmlFor="confirm">
-            Digite o título do manuscrito para confirmar:
+            Digite o título do esboço para confirmar:
           </Label>
           <Input
             id="confirm"
