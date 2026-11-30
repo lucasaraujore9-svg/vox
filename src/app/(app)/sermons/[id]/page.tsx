@@ -271,6 +271,11 @@ export default async function SermonEditorPage({ params, searchParams }: PagePro
           }))}
           framework={sermon.framework}
           contentType={sermon.content_type}
+          googleSlidesUrl={
+            (row as { slides_source?: string | null }).slides_source === "google_slides"
+              ? ((row as { slides_url?: string | null }).slides_url ?? null)
+              : null
+          }
         />
       ) : (
         <SermonEditor

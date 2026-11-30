@@ -5,6 +5,7 @@
 
 "use client";
 
+import { GoogleSlidesEmbed, GoogleSlidesLinkForm } from "@/components/slides/GoogleSlidesLink";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -66,6 +67,8 @@ interface SlidesPanelProps {
   slides: SlideItem[];
   framework?: FrameworkId;
   contentType?: ContentType;
+  /** Link do Google Slides (slides_source = google_slides). */
+  googleSlidesUrl?: string | null;
   className?: string;
 }
 
@@ -76,6 +79,7 @@ export function SlidesPanel({
   slides,
   framework = "livre",
   contentType = "sermão",
+  googleSlidesUrl = null,
   className,
 }: SlidesPanelProps) {
   const router = useRouter();
@@ -306,14 +310,19 @@ export function SlidesPanel({
 
       {/* Área principal */}
       <section className="space-y-5 min-w-0">
-        {isEmpty ? (
-          <SlideDropzone
-            disabled={!canEdit || busy}
-            stage={stage}
-            onFiles={(files) => void uploadFiles(files)}
-            onBlank={() => void addBlankSlide()}
-            contentLabel={`${terms.demonstrative === "este" ? "deste" : "desta"} ${terms.labelLower}`}
-          />
+        {isEmpty && googleSlidesUrl && sermonId ? (
+          <GoogleSlidesEmbed sermonId={sermonId} url={googleSlidesUrl} canEdit={canEdit} />
+        ) : isEmpty ? (
+          <>
+            <SlideDropzone
+              disabled={!canEdit || busy}
+              stage={stage}
+              onFiles={(files) => void uploadFiles(files)}
+              onBlank={() => void addBlankSlide()}
+              contentLabel={`${terms.demonstrative === "este" ? "deste" : "desta"} ${terms.labelLower}`}
+            />
+            {sermonId && canEdit ? <GoogleSlidesLinkForm sermonId={sermonId} disabled={busy} /> : null}
+          </>
         ) : selected ? (
           <>
             <SlideHeaderBar

@@ -12,6 +12,8 @@ import { SlideProjection } from "@/components/present/SlideProjection";
 import { PresentationChooser } from "@/components/present/PresentationChooser";
 import { PresenterControl } from "@/components/present/PresenterControl";
 import { AudienceView } from "@/components/present/AudienceView";
+import { GoogleSlidesPresent } from "@/components/present/GoogleSlidesPresent";
+import { toGoogleEmbedUrl } from "@/lib/slides/google";
 import { getSermon } from "@/lib/sermons/queries";
 import { parseSermonContent } from "@/lib/sermons/sessions";
 import { listSlidesForSermon } from "@/lib/sermons/slides";
@@ -63,6 +65,25 @@ export default async function PresentPage({ params, searchParams }: PageProps) {
     : undefined;
   const framework = VOX_FRAMEWORKS.find((f) => f.id === sermon.framework);
   const backHref = `/sermons/${sermon.id}`;
+
+  // Google Slides por link (sem slides enviados): o player do Google em
+  // qualquer modo; o chooser continua igual.
+  const googleEmbed =
+    isSlides &&
+    (slides?.length ?? 0) === 0 &&
+    (row as { slides_source?: string | null }).slides_source === "google_slides"
+      ? toGoogleEmbedUrl((row as { slides_url?: string | null }).slides_url ?? "")
+      : null;
+  if (googleEmbed && mode) {
+    return (
+      <GoogleSlidesPresent
+        embedUrl={googleEmbed}
+        title={sermon.title}
+        backHref={backHref}
+        projection={mode === "presenter" && role === "audience"}
+      />
+    );
+  }
 
   // 1. Sem mode → chooser
   if (!mode) {
