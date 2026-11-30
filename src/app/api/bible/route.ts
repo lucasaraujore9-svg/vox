@@ -11,7 +11,7 @@ import {
   fetchVerse,
 } from "@/lib/bible/client";
 import { findFirstReference } from "@/lib/bible/parser";
-import { DEFAULT_VERSION } from "@/lib/bible/versions";
+import { DEFAULT_VERSION, resolveVersion } from "@/lib/bible/versions";
 
 export const runtime = "nodejs";
 
@@ -32,7 +32,8 @@ export async function GET(request: NextRequest) {
       { status: 400 }
     );
   }
-  const { version, reference } = parsed.data;
+  const { reference } = parsed.data;
+  const version = resolveVersion(parsed.data.version);
 
   const ref = findFirstReference(reference);
   if (!ref) {

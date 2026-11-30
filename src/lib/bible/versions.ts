@@ -1,7 +1,7 @@
-// Versões bíblicas suportadas pela API abibliadigital.com.br.
+// Versões bíblicas suportadas pela API abibliadigital.api.br.
 // Apenas as PT-BR são expostas na UI; ACF é o default editorial do VOX.
 
-export type BibleVersionId = "acf" | "nvi" | "ra" | "apee";
+export type BibleVersionId = "acf" | "nvi" | "nvt" | "apee";
 
 export interface BibleVersion {
   id: BibleVersionId;
@@ -26,11 +26,12 @@ export const BIBLE_VERSIONS: readonly BibleVersion[] = [
     name: "Nova Versão Internacional",
     note: "Tradução contemporânea, base eclética",
   },
+  // A RA saiu: a API nova (abibliadigital.api.br) não tem essa versão.
   {
-    id: "ra",
-    abbreviation: "RA",
-    name: "Almeida Revista e Atualizada",
-    note: "Atualização da Almeida tradicional",
+    id: "nvt",
+    abbreviation: "NVT",
+    name: "Nova Versão Transformadora",
+    note: "Linguagem atual, foco na clareza",
   },
   {
     id: "apee",
@@ -44,4 +45,13 @@ export const DEFAULT_VERSION: BibleVersionId = "acf";
 
 export function getVersion(id: string): BibleVersion | undefined {
   return BIBLE_VERSIONS.find((v) => v.id === id);
+}
+
+/**
+ * Versão válida para a API. Preferência antiga ou desconhecida (ex.: "ra",
+ * que a API nova não tem, ou o legado "ARC" do perfil) cai na padrão.
+ */
+export function resolveVersion(id: string | null | undefined): BibleVersionId {
+  const lower = (id ?? "").toLowerCase();
+  return getVersion(lower)?.id ?? DEFAULT_VERSION;
 }

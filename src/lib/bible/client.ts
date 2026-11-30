@@ -1,8 +1,11 @@
-// Cliente server-side da API abibliadigital.com.br.
+// Cliente server-side da API abibliadigital.api.br (reescrita em Go que
+// substituiu abibliadigital.com.br, hoje fora do ar). Sem autenticação.
 // USAR APENAS em Route Handlers / Server Actions. Versículos são imutáveis →
 // cache permanente (1 ano). Erros HTTP encapsulados em BibleApiError.
 
-const DEFAULT_URL = "https://www.abibliadigital.com.br/api";
+import { resolveVersion } from "./versions";
+
+const DEFAULT_URL = "https://abibliadigital.api.br/api";
 
 export interface BibleBook {
   abbrev: { pt: string; en: string };
@@ -45,17 +48,11 @@ function apiBase(): string {
   return process.env.BIBLE_API_URL || DEFAULT_URL;
 }
 
-function authHeader(): Record<string, string> {
-  const token = process.env.BIBLE_API_TOKEN;
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
 async function get<T>(path: string, revalidate: number | false = 31_536_000): Promise<T> {
   const url = `${apiBase()}${path}`;
   const response = await fetch(url, {
     headers: {
       Accept: "application/json",
-      ...authHeader(),
     },
     next: revalidate === false ? undefined : { revalidate },
   });
@@ -74,7 +71,6 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
-      ...authHeader(),
     },
     body: JSON.stringify(body),
     cache: "no-store",
@@ -104,7 +100,7 @@ export async function fetchChapter(
   abbrev: string,
   chapter: number
 ): Promise<BibleChapter> {
-  return get<BibleChapter>(`/verses/${version}/${abbrev}/${chapter}`);
+  return get<BibleChapter>(`/verses/${resolveVersion(version)}/${abbrev}/${chapter}`);
 }
 
 /** Versículo único. */
@@ -114,7 +110,7 @@ export async function fetchVerse(
   chapter: number,
   verse: number
 ): Promise<BibleVerse> {
-  return get<BibleVerse>(`/verses/${version}/${abbrev}/${chapter}/${verse}`);
+  return get<BibleVerse>(`/verses/${resolveVersion(version)}/${abbrev}/${chapter}/${verse}`);
 }
 
 /**
@@ -141,7 +137,7 @@ export async function fetchRange(
 /** Versículo aleatório de uma versão. */
 export async function fetchRandomVerse(version: string): Promise<BibleVerse> {
   // sem cache, random pra cada request
-  return get<BibleVerse>(`/verses/${version}/random`, false);
+  return get<BibleVerse>(`/verses/${resolveVersion(version)}/random`, false);
 }
 
 /** Busca por palavra. */
@@ -149,5 +145,5 @@ export async function searchVerses(
   version: string,
   query: string
 ): Promise<BibleSearchResult> {
-  return post<BibleSearchResult>("/verses/search", { version, search: query });
+  return post<BibleSearchResult>("/verses/search", { version: resolveVersion(version), search: query });
 }
