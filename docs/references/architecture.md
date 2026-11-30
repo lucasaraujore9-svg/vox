@@ -478,7 +478,7 @@ npm install pdf-to-img # PDF → imagens (usa pdfjs-dist)
 
 ## Padrão de Autenticação
 
-### Middleware (`src/middleware.ts`)
+### Proxy (`src/proxy.ts`, ex-middleware)
 ```typescript
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'

@@ -32,7 +32,7 @@ mocks (e o middleware deixa de proteger rotas). Útil para validar UI antes do b
 │   │   └── mocks/               ← frameworks, blocks, sermons (fallback UI)
 │   ├── hooks/                   ← useOfflineSync, useAutoSave
 │   ├── stores/ types/
-│   └── middleware.ts            ← proteção de rotas + refresh sessão
+│   └── proxy.ts                 ← proteção de rotas + refresh sessão (ex-middleware)
 ├── supabase/migrations/         ← 001 → 009 (rodar em ordem na SQL Editor)
 ├── public/manifest.json         ← PWA manifest (icons TODO em public/icons/)
 ├── design-system/               ← fonte da verdade visual (CSS, JSX, HTML)

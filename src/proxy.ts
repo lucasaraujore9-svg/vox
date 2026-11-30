@@ -1,4 +1,4 @@
-// Middleware raiz. Faz refresh da sessão e protege rotas autenticadas.
+// Proxy raiz (antigo middleware.ts; Next 16 renomeou a convenção, roda em Node). Faz refresh da sessão e protege rotas autenticadas.
 // Issue 020 (refresh) + Issue 021 (proteção).
 
 import { NextResponse, type NextRequest } from "next/server";
@@ -31,7 +31,7 @@ function isPublicPath(pathname: string): boolean {
   return false;
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Sem Supabase configurado, segue sem proteção (modo dev sem credenciais)
