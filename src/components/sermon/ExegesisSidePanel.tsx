@@ -455,7 +455,7 @@ function UpgradePrompt({
             plano <strong>Concílio</strong>.
           </p>
           <Button asChild size="sm">
-            <Link href="/settings">Mudar plano</Link>
+            <Link href="/settings?tab=plano">Mudar plano</Link>
           </Button>
         </>
       ) : !aiEnabled ? (
@@ -465,7 +465,7 @@ function UpgradePrompt({
             Ative o assistente em configurações para gerar exegeses.
           </p>
           <Button asChild size="sm">
-            <Link href="/settings">Ativar assistente</Link>
+            <Link href="/settings?tab=plano">Ativar assistente</Link>
           </Button>
         </>
       ) : null}
