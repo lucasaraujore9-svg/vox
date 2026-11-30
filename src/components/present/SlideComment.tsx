@@ -7,7 +7,7 @@
 //   no painel sem rolar; um mapa colorido mostra onde você está e pula para
 //   qualquer bloco. ↑ ↓ trocam de tópico (← → seguem trocando de slide).
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { VOX_BLOCK_TYPES, blockColor, getBlockType, sessionRoleColor, type BlockTypeId } from "@/lib/mocks/blocks";
 import { ItemContent } from "@/components/present/ItemContent";
 import type { PresentSurface } from "@/lib/presenter/theme";
@@ -20,6 +20,60 @@ const VISIBLE_TYPES = new Set<BlockTypeId>(
 );
 
 export type CommentMode = "tudo" | "topico";
+
+// Visão do comentário (Tudo / Por tópico), lembrada entre apresentações e
+// compartilhada pelos painéis de slides e de esboço.
+const MODE_KEY = "vox.present.comment-mode";
+const MODE_EVENT = "vox:comment-mode";
+function subscribeMode(cb: () => void) {
+  window.addEventListener(MODE_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(MODE_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+function readMode(): CommentMode {
+  try {
+    return localStorage.getItem(MODE_KEY) === "topico" ? "topico" : "tudo";
+  } catch {
+    return "tudo";
+  }
+}
+function writeMode(m: CommentMode) {
+  try {
+    localStorage.setItem(MODE_KEY, m);
+  } catch {
+    // sem localStorage: vale só nesta tela
+  }
+  window.dispatchEvent(new Event(MODE_EVENT));
+}
+export function useCommentMode(): CommentMode {
+  return useSyncExternalStore(subscribeMode, readMode, () => "tudo" as CommentMode);
+}
+
+export function CommentModeToggle({ mode, surface }: { mode: CommentMode; surface: PresentSurface }) {
+  return (
+    <div role="group" aria-label="Visão do comentário" className="inline-flex rounded-md p-0.5" style={{ border: `1px solid ${surface.border}` }}>
+      {(["tudo", "topico"] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          onClick={() => writeMode(m)}
+          aria-pressed={mode === m}
+          className="rounded-sm px-2.5 py-1 text-xs transition-colors"
+          style={{
+            background: mode === m ? (surface.isDark ? "rgba(255,255,255,0.12)" : "var(--vox-forest-soft)") : "transparent",
+            color: mode === m ? surface.ink : surface.muted,
+            fontWeight: mode === m ? 600 : 400,
+          }}
+        >
+          {m === "tudo" ? "Tudo" : "Por tópico"}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function blockStyle(type: string, surface: PresentSurface) {
   const t = getBlockType(type as BlockTypeId);
@@ -64,7 +118,20 @@ function BlockLabel({ type, tone, surface, big = false }: { type: string; tone: 
 }
 
 /** Visão "Tudo": cartões coloridos por bloco, agrupados por sessão. */
-export function CommentAll({ topics, fontPx, lineHeight, surface }: { topics: readonly Topic[]; fontPx: number; lineHeight: number; surface: PresentSurface }) {
+export function CommentAll({
+  topics,
+  fontPx,
+  lineHeight,
+  surface,
+  showSessionTitles = true,
+}: {
+  topics: readonly Topic[];
+  fontPx: number;
+  lineHeight: number;
+  surface: PresentSurface;
+  /** false quando o título da sessão já está na tela (painel de esboço). */
+  showSessionTitles?: boolean;
+}) {
   const groups: Array<{ key: string; title: string; role: string; index: number; topics: Topic[] }> = [];
   for (const tp of topics) {
     const last = groups[groups.length - 1];
@@ -77,7 +144,7 @@ export function CommentAll({ topics, fontPx, lineHeight, surface }: { topics: re
         const roleTone = sessionRoleColor(g.role, surface.isDark, g.index);
         return (
           <section key={g.key}>
-            {g.title ? (
+            {g.title && showSessionTitles ? (
               <h3
                 className="vox-eyebrow mb-3 flex items-center gap-2 pb-2"
                 style={{ color: roleTone, fontSize: "12px", borderBottom: `2px solid ${roleTone}` }}
@@ -119,8 +186,11 @@ function useFitText(boxRef: React.RefObject<HTMLDivElement | null>, textRef: Rea
     if (!box || !text) return;
     function fit() {
       if (!box || !text) return;
+      // Teto também pela largura: em tela estreita (celular) a caixa cresce com
+      // o texto e a altura não limita; ~12 caracteres por linha no máximo.
+      const cap = Math.max(min, Math.min(max, Math.floor(box.clientWidth / 12)));
       let lo = min;
-      let hi = max;
+      let hi = cap;
       while (hi - lo > 1) {
         const mid = Math.floor((lo + hi) / 2);
         text.style.fontSize = `${mid}px`;
@@ -145,17 +215,21 @@ export function CommentByTopic({
   index,
   onIndex,
   surface,
+  showSessionTitle = true,
+  maxFont = 48,
 }: {
   topics: readonly Topic[];
   index: number;
   onIndex: (i: number) => void;
   surface: PresentSurface;
+  showSessionTitle?: boolean;
+  maxFont?: number;
 }) {
   const i = clampTopic(index, topics.length);
   const tp = topics[i];
   const boxRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
-  useFitText(boxRef, textRef, [tp?.item.id, surface.isDark]);
+  useFitText(boxRef, textRef, [tp?.item.id, surface.isDark], 18, maxFont);
 
   // ↑ ↓ (e PageUp/PageDown) trocam de tópico. Ignora campos de texto.
   useEffect(() => {
@@ -200,9 +274,11 @@ export function CommentByTopic({
         })}
       </nav>
 
-      <p className="shrink-0 truncate text-xs font-medium uppercase tracking-[0.1em]" style={{ color: roleTone }}>
-        {tp.sessionTitle}
-      </p>
+      {showSessionTitle ? (
+        <p className="shrink-0 truncate text-xs font-medium uppercase tracking-[0.1em]" style={{ color: roleTone }}>
+          {tp.sessionTitle}
+        </p>
+      ) : null}
 
       <div ref={boxRef} className="mt-2 min-h-0 flex-1 overflow-hidden rounded-r-xl px-5 py-4" style={card}>
         <div className="flex items-center justify-between gap-3">

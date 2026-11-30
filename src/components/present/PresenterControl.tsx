@@ -8,6 +8,8 @@
 //   - menor: No ar, depois Próximo, depois Roteiro (rolando)
 //   - a barra de controles fica sempre visível no rodapé
 
+import { CommentAll, CommentByTopic, CommentModeToggle, useCommentMode } from "@/components/present/SlideComment";
+import { flattenTopics } from "@/lib/presenter/topics";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,15 +18,8 @@ import {
   postMessage,
   type PresenterMessage,
 } from "@/lib/presenter/channel";
-import {
-  VOX_BLOCK_TYPES,
-  getBlockType,
-  type BlockTypeId,
-  blockColor,
-  sessionRoleColor,
-} from "@/lib/mocks/blocks";
+import { sessionRoleColor } from "@/lib/mocks/blocks";
 import type { SessionNode } from "@/lib/sermons/sessions";
-import { ItemContent } from "@/components/present/ItemContent";
 import { previewSnippet } from "@/lib/editor/html";
 import { VoxIcon } from "@/components/brand/VoxIcon";
 import { PresentEmpty } from "@/components/present/PresentEmpty";
@@ -42,9 +37,6 @@ import {
   useWakeLock,
 } from "@/components/present/present-screen";
 
-const VISIBLE_TYPES = new Set<BlockTypeId>(
-  VOX_BLOCK_TYPES.filter((b) => b.visibleInPresentation).map((b) => b.id)
-);
 
 interface PresenterControlProps {
   sermonId: string;
@@ -137,8 +129,16 @@ export function PresenterControl({
   }
 
   const currentSession = sessions?.[index];
+  const commentMode = useCommentMode();
+  const topics = flattenTopics(currentSession ? [currentSession] : []);
+  // No modo "Por tópico", blocos longos viram subpontos (um por parágrafo).
+  const steps = flattenTopics(currentSession ? [currentSession] : [], { splitLong: true });
+  // Tópico volta ao primeiro quando a sessão muda.
+  const [topicState, setTopicState] = useState<{ session: number; idx: number }>({ session: -1, idx: 0 });
+  const topicIdx = topicState.session === index ? topicState.idx : 0;
+  const setTopicIdx = useCallback((idx: number) => setTopicState({ session: index, idx }), [index]);
+  const byTopic = commentMode === "topico" && steps.length > 0;
   const nextSession = sessions?.[index + 1];
-  const currentItems = filledItems(currentSession?.items);
 
   return (
     <div
@@ -171,9 +171,9 @@ export function PresenterControl({
         {/* No ar: o maior bloco da tela. Itens completos, inclusive notas pessoais. */}
         <section
           aria-label="No ar"
-          className="px-5 sm:px-10 py-6 sm:py-8 lg:overflow-y-auto lg:min-h-0"
+          className={`px-5 sm:px-10 py-6 sm:py-8 lg:min-h-0 flex flex-col ${byTopic ? "lg:overflow-hidden" : "lg:overflow-y-auto"}`}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span
               aria-hidden
               className="inline-block size-2.5 rounded-full animate-pulse"
@@ -185,6 +185,11 @@ export function PresenterControl({
             <p className="vox-mono text-sm" style={{ color: surface.muted }}>
               · sessão {total > 0 ? index + 1 : 0} de {total}
             </p>
+            {topics.length > 0 ? (
+              <div className="ml-auto">
+                <CommentModeToggle mode={commentMode} surface={surface} />
+              </div>
+            ) : null}
           </div>
           <h1
             className="vox-h1 text-balance mt-3"
@@ -197,9 +202,24 @@ export function PresenterControl({
             {currentSession?.title || (total > 0 ? `Sessão ${index + 1}` : "Sem sessões")}
           </h1>
 
-          <div className="mt-6 max-w-4xl">
-            {currentItems.length > 0 ? (
-              <ContentList items={currentItems} surface={surface} />
+          <div className={`mt-6 max-w-4xl w-full ${byTopic ? "flex-1 min-h-[60vh] lg:min-h-0" : ""}`}>
+            {byTopic ? (
+              <CommentByTopic
+                topics={steps}
+                index={topicIdx}
+                onIndex={setTopicIdx}
+                surface={surface}
+                showSessionTitle={false}
+                maxFont={56}
+              />
+            ) : topics.length > 0 ? (
+              <CommentAll
+                topics={topics}
+                fontPx={24}
+                lineHeight={1.45}
+                surface={surface}
+                showSessionTitles={false}
+              />
             ) : (
               <PresentEmpty
                 surface={surface}
@@ -328,51 +348,3 @@ function NextBox({
 
 /** Itens completos da sessão. É o painel de quem prega: mostra tudo,
  *  marcando o que nunca vai pra projeção. */
-function ContentList({
-  items,
-  surface,
-}: {
-  items: SessionNode["items"];
-  surface: PresentSurface;
-}) {
-  return (
-    <div className="space-y-7">
-      {items.map((item) => {
-        const t = getBlockType(item.type)!;
-        const isScripture = item.type === "texto_biblico";
-        const verbatim = isScripture || item.type === "citacao";
-        const isHidden = !VISIBLE_TYPES.has(item.type);
-        const tone = blockColor(t.id, surface.isDark);
-        return (
-          <div key={item.id} className="pl-4 sm:pl-5" style={{ borderLeft: `3px solid ${tone}` }}>
-            <div className="flex items-center gap-2">
-              <p className="vox-eyebrow" style={{ color: tone }}>
-                {t.label}
-              </p>
-              {isHidden ? (
-                <span className="vox-mono text-xs" style={{ color: surface.muted }}>
-                  só você, não vai para a projeção
-                </span>
-              ) : null}
-            </div>
-            <ItemContent
-              onDarkSurface={surface.isDark}
-              html={item.content}
-              className="mt-1.5"
-              style={{
-                // Mesmo código do teleprompter: o que se lê em voz alta em
-                // serif itálico, nota de apoio na fonte de UI.
-                fontFamily: verbatim ? "var(--vox-font-display)" : "var(--vox-font-ui)",
-                fontStyle: verbatim ? "italic" : "normal",
-                fontSize: "clamp(20px, 1.7vw, 26px)",
-                lineHeight: 1.45,
-                color: isScripture ? "var(--vox-gold)" : surface.ink,
-                wordBreak: "break-word",
-              }}
-            />
-          </div>
-        );
-      })}
-    </div>
-  );
-}

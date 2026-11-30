@@ -5,7 +5,7 @@
 // Header com botão "Abrir tela de projeção" + status de conexão.
 // Sincroniza navegação com a janela popup via BroadcastChannel.
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getBlockType } from "@/lib/mocks/blocks";
 import type { SermonContent } from "@/lib/sermons/sessions";
@@ -25,7 +25,7 @@ import {
   type PresentSurface,
 } from "@/lib/presenter/theme";
 import { PresentControlBar } from "@/components/present/PresentControlBar";
-import { CommentAll, CommentByTopic, type CommentMode } from "@/components/present/SlideComment";
+import { CommentAll, CommentByTopic, CommentModeToggle, useCommentMode } from "@/components/present/SlideComment";
 import { flattenTopics } from "@/lib/presenter/topics";
 import { ProjectionStatus } from "@/components/present/ProjectionStatus";
 import {
@@ -60,33 +60,6 @@ interface PresentSlidesProps {
   backHref: string;
 }
 
-// Visão do comentário (Tudo / Por tópico), lembrada entre apresentações.
-const MODE_KEY = "vox.present.comment-mode";
-const MODE_EVENT = "vox:comment-mode";
-function subscribeMode(cb: () => void) {
-  window.addEventListener(MODE_EVENT, cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    window.removeEventListener(MODE_EVENT, cb);
-    window.removeEventListener("storage", cb);
-  };
-}
-function readMode(): CommentMode {
-  try {
-    return localStorage.getItem(MODE_KEY) === "topico" ? "topico" : "tudo";
-  } catch {
-    return "tudo";
-  }
-}
-function writeMode(m: CommentMode) {
-  try {
-    localStorage.setItem(MODE_KEY, m);
-  } catch {
-    // sem localStorage: vale só nesta tela
-  }
-  window.dispatchEvent(new Event(MODE_EVENT));
-}
-
 export function PresentSlides({
   sermonId,
   title,
@@ -107,7 +80,7 @@ export function PresentSlides({
   const current = slides[index];
   const next = slides[index + 1];
 
-  const commentMode = useSyncExternalStore(subscribeMode, readMode, () => "tudo" as CommentMode);
+  const commentMode = useCommentMode();
   const topics = flattenTopics(current?.comment_items?.sessions);
   // No modo "Por tópico", blocos longos viram subpontos (um por parágrafo).
   const steps = flattenTopics(current?.comment_items?.sessions, { splitLong: true });
@@ -281,24 +254,7 @@ export function PresentSlides({
                   Comentário do slide
                 </p>
                 {topics.length > 0 ? (
-                  <div role="group" aria-label="Visão do comentário" className="inline-flex rounded-md p-0.5" style={{ border: `1px solid ${surface.border}` }}>
-                    {(["tudo", "topico"] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => writeMode(m)}
-                        aria-pressed={commentMode === m}
-                        className="rounded-sm px-2.5 py-1 text-xs transition-colors"
-                        style={{
-                          background: commentMode === m ? (surface.isDark ? "rgba(255,255,255,0.12)" : "var(--vox-forest-soft)") : "transparent",
-                          color: commentMode === m ? surface.ink : surface.muted,
-                          fontWeight: commentMode === m ? 600 : 400,
-                        }}
-                      >
-                        {m === "tudo" ? "Tudo" : "Por tópico"}
-                      </button>
-                    ))}
-                  </div>
+                  <CommentModeToggle mode={commentMode} surface={surface} />
                 ) : null}
               </div>
 
