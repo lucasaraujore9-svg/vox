@@ -33,6 +33,29 @@ export async function syncPendingSermons(): Promise<SyncResult> {
 
   for (const record of pending) {
     try {
+      // Editor sem esboço (comentário de slide e estudo usam SermonEditor
+      // sem sermonId): o registro "anon" não pertence a nada, descarta.
+      if (record.id === "anon") {
+        await markSynced(record.id);
+        result.succeeded += 1;
+        continue;
+      }
+
+      // Notas do estudo guiado (fallbackId "study:<moduleId>" no StudyNotes).
+      // O RLS de study_sessions limita ao dono.
+      if (record.id.startsWith("study:")) {
+        const { error } = await supabase
+          .from("study_sessions")
+          .update({
+            notes_content: record.payload as TablesUpdate<"study_sessions">["notes_content"],
+          })
+          .eq("module_id", record.id.slice("study:".length));
+        if (error) throw error;
+        await markSynced(record.id);
+        result.succeeded += 1;
+        continue;
+      }
+
       // Rascunho de comentário de slide (fallbackId "slide:<id>" no
       // SlidesPanel). Vai pra slides.comment_items, não pra sermons.
       if (record.id.startsWith("slide:")) {

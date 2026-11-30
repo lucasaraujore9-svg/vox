@@ -2,7 +2,9 @@
 // Layout: coluna única; "Apresentar" é a ação primária, o resto em ghost ou
 // no menu "..." (SermonActionsMenu). Exegeses só com profile.ai_enabled.
 
+import { Fragment } from "react";
 import { notFound } from "next/navigation";
+import { listCoursesForSermon } from "@/lib/courses/queries";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -85,6 +87,9 @@ export default async function SermonEditorPage({ params, searchParams }: PagePro
     created_at: v.created_at,
   }));
   const engagements = await listEngagements(sermon.id);
+  // Aula mostra a que curso(s) pertence.
+  const courses =
+    sermon.content_type === "aula" ? await listCoursesForSermon(sermon.id).catch(() => []) : [];
   const slides =
     sermon.type === "apresentação"
       ? await listSlidesForSermon(sermon.id, sermon.framework)
@@ -230,6 +235,14 @@ export default async function SermonEditorPage({ params, searchParams }: PagePro
               </Link>
             </>
           ) : null}
+          {courses.map((c) => (
+            <Fragment key={c.id}>
+              <Separator orientation="vertical" className="h-3.5" />
+              <Link href={`/courses/${c.id}`} className="text-vox-prose hover:text-vox-ink">
+                Curso: {c.title}
+              </Link>
+            </Fragment>
+          ))}
         </div>
       </header>
 

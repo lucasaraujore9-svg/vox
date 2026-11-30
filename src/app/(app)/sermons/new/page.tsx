@@ -30,6 +30,8 @@ import type { ContentType, SermonType } from "@/types/database";
 import { VOX_FRAMEWORKS, type FrameworkId } from "@/lib/mocks/frameworks";
 import { createSermonAction } from "@/lib/sermons/actions";
 import { upsertSeriesAction } from "@/lib/series/actions";
+import { linkLessonsAction } from "@/lib/courses/actions";
+import { toast } from "sonner";
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
@@ -125,6 +127,12 @@ function NewSermonWizard() {
       if (!result.ok) {
         setError(result.error);
         return;
+      }
+      // Curso escolhido no passo Vínculo: a aula entra no fim do curso. Só
+      // aulas podem ser vinculadas; falha aqui não impede abrir o esboço.
+      if (link.courseId && contentType === "aula" && result.id) {
+        const linked = await linkLessonsAction(link.courseId, [result.id]);
+        if (!linked.ok) toast.error("O esboço foi criado, mas não entrou no curso", { description: linked.error });
       }
       router.push(`/sermons/${result.id}`);
     });
