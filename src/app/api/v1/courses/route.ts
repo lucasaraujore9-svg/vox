@@ -8,13 +8,12 @@ import { guard } from "@/lib/api/errors";
 import { apiError, apiInvalid, apiOk, readJson } from "@/lib/api/responses";
 import { createCourseSchema, listCoursesQuerySchema } from "@/lib/api/schemas";
 import {
-  COURSE_COLUMNS,
   loadCourseLessons,
   loadOwnedCourse,
   loadOwnedSermon,
   serializeCourse,
-  type CourseRow,
 } from "@/lib/api/resources";
+import { listCourses } from "@/lib/courses/queries";
 import { ApiWriteError, createSermon } from "@/lib/api/sermon-write";
 import { HEAVY_LIMIT } from "@/lib/api/rate-limit";
 
@@ -29,24 +28,17 @@ export const GET = withApi({ scope: "read" }, async (request, ctx) => {
   if (!parsed.success) return apiInvalid(parsed.error, "Filtros inválidos");
   const { limit, offset, q, status } = parsed.data;
 
-  let query = ctx.supabase
-    .from("courses")
-    .select(COURSE_COLUMNS, { count: "exact" })
-    .eq("user_id", ctx.userId)
-    .is("deleted_at", null);
-  if (status) query = query.eq("status", status);
-  if (q) query = query.ilike("title", `%${q}%`);
-
-  const { data, count, error } = await query
-    .order("updated_at", { ascending: false })
-    .range(offset, offset + limit - 1);
-  if (error) {
-    return apiError("service_unavailable", `Não consegui listar agora: ${error.message}`);
+  let result: Awaited<ReturnType<typeof listCourses>>;
+  try {
+    result = await listCourses(ctx.supabase, ctx.userId, { q, status, limit, offset });
+  } catch (error) {
+    const message = (error as { message?: string } | null)?.message ?? "erro desconhecido";
+    return apiError("service_unavailable", `Não consegui listar agora: ${message}`);
   }
 
   return apiOk({
-    items: ((data ?? []) as unknown as CourseRow[]).map((row) => serializeCourse(row)),
-    pagination: { limit, offset, total: count ?? 0 },
+    items: result.rows.map((row) => serializeCourse(row)),
+    pagination: { limit, offset, total: result.total },
   });
 });
 

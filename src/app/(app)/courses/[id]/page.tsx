@@ -1,48 +1,40 @@
-// Issue 009, Curso: Editor UI proto. Behavior em 041.
+// Issue 009 + 041, editor do curso com dados reais.
 // Abas: Aulas (lista ordenada, padrão) e Detalhes (?tab=detalhes: título,
-// ementa, carga horária, objetivos). Ações secundárias no menu "…" (CourseActionsMenu).
+// ementa, carga horária, status, objetivos, com auto-save).
+// Carga horária é a do curso (manual): `sermons` não tem duração por aula.
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { notFound } from "next/navigation";
 import { VoxIcon } from "@/components/brand/VoxIcon";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { SermonList } from "@/components/sermon/SermonListRow";
 import { CourseActionsMenu } from "@/components/courses/CourseActionsMenu";
+import { CourseDetailsForm } from "@/components/courses/CourseDetailsForm";
+import { CourseLessonList } from "@/components/courses/CourseLessonList";
+import { LinkLessonsDialog } from "@/components/courses/LinkLessonsDialog";
+import { getCourse, listCourseLessons, listLinkableLessons } from "@/lib/courses/queries";
+import { COURSE_STATUSES, COURSE_STATUS_LABEL, formatHours, type CourseStatus } from "@/lib/courses/labels";
 
 interface PageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: "detalhes" }>;
+  searchParams: Promise<{ tab?: string }>;
 }
 
-const MOCK_COURSE = {
-  title: "Provérbios para a vida cotidiana",
-  ementa:
-    "Estudo sistemático de Provérbios em 8 aulas, com aplicação prática para discípulos em pequenos grupos.",
-  hours: 12,
-  objectives: [
-    "Distinguir sabedoria bíblica de pragmatismo",
-    "Aplicar Provérbios em decisões financeiras, relacionais e profissionais",
-    "Liderar um pequeno grupo no estudo de Provérbios por 8 semanas",
-  ],
-};
-
-const MOCK_LESSONS = [
-  { order: 1, title: "Introdução à sabedoria de Provérbios", hours: 1.5 },
-  { order: 2, title: "A mulher virtuosa em Provérbios 31", hours: 1.5 },
-  { order: 3, title: "Sabedoria para a língua (Pv 18:21)", hours: 1.5 },
-  { order: 4, title: "Trabalho e diligência", hours: 1.5 },
-];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function CourseEditorPage({ params, searchParams }: PageProps) {
   const { id } = await params;
   const { tab } = await searchParams;
+  if (!UUID.test(id)) notFound();
   const details = tab === "detalhes";
-  const course = MOCK_COURSE;
-  const lessons = MOCK_LESSONS;
-  const totalHours = lessons.reduce((sum, l) => sum + l.hours, 0);
+
+  const course = await getCourse(id);
+  if (!course) notFound();
+  const [lessons, linkable] = await Promise.all([listCourseLessons(id), listLinkableLessons()]);
+  const linked = new Set(lessons.map((l) => l.sermon_id));
+  const available = linkable.filter((a) => !linked.has(a.id));
+  const status: CourseStatus = COURSE_STATUSES.includes(course.status as CourseStatus)
+    ? (course.status as CourseStatus)
+    : "rascunho";
 
   return (
     <div className="max-w-4xl">
@@ -55,14 +47,11 @@ export default async function CourseEditorPage({ params, searchParams }: PagePro
       </Link>
       <PageHeader
         title={course.title}
-        description={course.ementa}
+        description={course.ementa || undefined}
         actions={
           <>
-            <Button variant="outline">
-              <VoxIcon name="link" className="size-4" />
-              Vincular aula
-            </Button>
-            <CourseActionsMenu />
+            <LinkLessonsDialog courseId={course.id} available={available} />
+            <CourseActionsMenu courseId={course.id} courseTitle={course.title} />
           </>
         }
         tabs={[
@@ -72,37 +61,16 @@ export default async function CourseEditorPage({ params, searchParams }: PagePro
       />
 
       {details ? (
-        <section className="max-w-3xl space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="title">Título</Label>
-            <Input id="title" defaultValue={course.title} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="ementa">Ementa</Label>
-            <Textarea id="ementa" rows={4} defaultValue={course.ementa} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="hours">Carga horária total</Label>
-            <Input id="hours" defaultValue={course.hours} type="number" step="0.5" className="w-32" />
-          </div>
-          <div className="space-y-2">
-            <Label>Objetivos de aprendizagem</Label>
-            <ol className="space-y-2">
-              {course.objectives.map((obj, idx) => (
-                <li key={idx} className="flex items-center gap-2">
-                  <span className="vox-mono w-6 text-xs text-vox-muted">
-                    {String(idx + 1).padStart(2, "0")}
-                  </span>
-                  <Input defaultValue={obj} className="flex-1" aria-label={`Objetivo ${idx + 1}`} />
-                </li>
-              ))}
-            </ol>
-            <Button variant="ghost" size="sm" className="ml-6 text-xs">
-              <VoxIcon name="plus" />
-              Adicionar objetivo
-            </Button>
-          </div>
-        </section>
+        <CourseDetailsForm
+          courseId={course.id}
+          initial={{
+            title: course.title,
+            ementa: course.ementa ?? "",
+            objectives: course.objectives ?? [],
+            hours: course.hours == null ? null : Number(course.hours),
+            status,
+          }}
+        />
       ) : lessons.length === 0 ? (
         <div className="rounded-xl border border-dashed p-10" style={{ borderColor: "var(--vox-whisper-strong)" }}>
           <p className="vox-h3 text-lg">Nenhuma aula neste curso</p>
@@ -113,25 +81,15 @@ export default async function CourseEditorPage({ params, searchParams }: PagePro
       ) : (
         <>
           <p className="vox-mono mb-3 text-xs text-vox-muted">
-            {lessons.length} {lessons.length === 1 ? "aula" : "aulas"} ·{" "}
-            {totalHours.toLocaleString("pt-BR")}h no total
+            {lessons.length} {lessons.length === 1 ? "aula" : "aulas"} · {formatHours(course.hours)} de carga
+            horária · {COURSE_STATUS_LABEL[status]}
           </p>
-          <SermonList>
-            {lessons.map((lesson) => (
-              <li key={lesson.order} className="flex items-center gap-4 px-5 py-3">
-                <span className="vox-mono w-6 shrink-0 text-sm text-vox-muted">
-                  {String(lesson.order).padStart(2, "0")}
-                </span>
-                <span className="min-w-0 flex-1 text-[15px] text-vox-ink sm:truncate">{lesson.title}</span>
-                <span className="vox-mono hidden shrink-0 text-xs text-vox-muted sm:block">
-                  {lesson.hours.toLocaleString("pt-BR")}h
-                </span>
-                <Button variant="ghost" size="sm" className="shrink-0 text-vox-muted">
-                  Editar
-                </Button>
-              </li>
-            ))}
-          </SermonList>
+          <CourseLessonList
+            // Remonta quando o servidor devolve outra lista (vincular, remover, reordenar).
+            key={lessons.map((l) => l.sermon_id).join(",")}
+            courseId={course.id}
+            lessons={lessons}
+          />
         </>
       )}
     </div>
