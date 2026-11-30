@@ -1,55 +1,93 @@
-// Issue 010, Sessão de estudo guiado UI proto. Behavior em 042.
-// Leitura em coluna única (max-w-3xl): texto base → três passos numerados →
-// navegação. "Gerar esboço" agrupa as saídas num menu do cabeçalho.
+// Issue 010/042, Sessão de estudo guiado.
+// Leitura em coluna única (max-w-3xl): texto base → três passos → notas da
+// trilha (editor de blocos, auto-save) → navegação entre sessões.
+// O texto base e os passos são estáticos (o banco não tem conteúdo por sessão).
 
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { VoxIcon } from "@/components/brand/VoxIcon";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { StudyGenerateMenu } from "@/components/study/StudyGenerateMenu";
+import { StudyNotes } from "@/components/study/StudyNotes";
+import { StudyCompleteButton } from "@/components/study/StudyCompleteButton";
+import { getStudyModule } from "@/lib/study/queries";
+import { startStudyAction } from "@/lib/study/actions";
+import { STUDY_PASSAGE, STUDY_STEPS } from "@/lib/study/content";
+import { canGenerate, clampViewSession, parseStudyNotes } from "@/lib/study/progress";
 
-const STEPS = [
-  {
-    title: "Observe",
-    prompt:
-      "Antes de interpretar, anote o que o texto realmente diz. Quem fala? Para quem? O que se repete? Quais verbos carregam o peso da frase?",
-    placeholder: "Anote suas observações…",
-  },
-  {
-    title: "Interprete",
-    prompt:
-      "O que o autor original quis dizer? Por que esta ordem importou para Paulo escrevendo aos filipenses?",
-    placeholder: "Anote sua interpretação…",
-  },
-  {
-    title: "Aplique",
-    prompt: "Que postura este texto pede da congregação hoje?",
-    placeholder: "Anote a aplicação…",
-  },
-];
+interface PageProps {
+  params: Promise<{ moduleId: string }>;
+  searchParams: Promise<{ sessao?: string }>;
+}
 
-export default function StudySessionPage() {
+function BackLink() {
+  return (
+    <Link href="/study" className="mb-4 inline-flex items-center gap-1 text-sm text-vox-muted hover:text-vox-ink">
+      <VoxIcon name="chevron-left" size={14} />
+      Estudo guiado
+    </Link>
+  );
+}
+
+export default async function StudySessionPage({ params, searchParams }: PageProps) {
+  const { moduleId } = await params;
+  const { sessao } = await searchParams;
+  if (!z.string().uuid().safeParse(moduleId).success) notFound();
+
+  const data = await getStudyModule(moduleId);
+  if (!data) notFound();
+  const { module, study } = data;
+  const total = Math.max(1, module.session_count);
+  const hours = module.estimated_hours != null ? ` · ${module.estimated_hours.toLocaleString("pt-BR")}h` : "";
+
+  if (!study) {
+    return (
+      <div className="max-w-3xl">
+        <BackLink />
+        <PageHeader className="mb-6" title={module.title} description={module.description} />
+        <p className="vox-mono mb-8 text-xs text-vox-muted">
+          {total} sessões{hours}
+        </p>
+        <form action={startStudyAction.bind(null, module.id)}>
+          <Button type="submit">
+            Começar
+            <VoxIcon name="arrow-right" className="size-4" />
+          </Button>
+        </form>
+      </div>
+    );
+  }
+
+  const completed = Boolean(study.completed_at);
+  const viewing = clampViewSession(Number(sessao), study.current_session, total, completed);
+  const lastOpen = completed ? total : Math.min(study.current_session, total);
+  const isCurrent = !completed && viewing === study.current_session;
+  const notes = parseStudyNotes(study.notes_content, STUDY_STEPS);
+
   return (
     <div className="max-w-3xl">
-      <Link
-        href="/study"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-vox-muted hover:text-vox-ink"
-      >
-        <VoxIcon name="chevron-left" size={14} />
-        Estudo guiado
-      </Link>
+      <BackLink />
       <PageHeader
         className="mb-6"
-        title="Como ler um texto bíblico em três passos"
-        description="Pratique a leitura indutiva (observar, interpretar e aplicar) sobre um trecho curto de Filipenses 2."
-        actions={<StudyGenerateMenu />}
+        title={module.title}
+        description={module.description}
+        actions={canGenerate(study.progress) ? <StudyGenerateMenu moduleId={module.id} /> : null}
       />
 
       <div className="mb-10 flex items-center gap-4">
-        <span className="vox-mono shrink-0 text-xs text-vox-muted">Sessão 3 de 6</span>
+        <span className="vox-mono shrink-0 text-xs text-vox-muted">
+          Sessão {viewing} de {total}
+          {isCurrent ? "" : completed && viewing === total ? " · trilha concluída" : " · concluída"}
+        </span>
         <div className="h-1 flex-1 overflow-hidden rounded-full" style={{ background: "var(--vox-whisper)" }}>
-          <div className="h-full rounded-full" style={{ width: "40%", background: "var(--vox-forest)" }} />
+          <div
+            className="h-full rounded-full transition-[width] duration-700 ease-out"
+            style={{ width: `${study.progress}%`, background: "var(--vox-forest)" }}
+          />
         </div>
+        <span className="vox-mono shrink-0 text-xs text-vox-muted">{study.progress}%</span>
       </div>
 
       <figure className="mb-12 border-l-2 pl-6" style={{ borderColor: "var(--vox-gold)" }}>
@@ -61,44 +99,64 @@ export default function StudySessionPage() {
             lineHeight: 1.7,
           }}
         >
-          &ldquo;Tende em vós aquele sentimento que houve também em Cristo Jesus, que, sendo em
-          forma de Deus, não considerou como usurpação o ser igual a Deus, mas esvaziou-se a si
-          mesmo&rdquo;
+          &ldquo;{STUDY_PASSAGE.text}&rdquo;
         </blockquote>
-        <figcaption className="vox-ref mt-3">Filipenses 2:5,7</figcaption>
+        <figcaption className="vox-ref mt-3">{STUDY_PASSAGE.reference}</figcaption>
       </figure>
 
-      <ol className="space-y-10">
-        {STEPS.map((step, idx) => (
+      <ol className="mb-12 space-y-6">
+        {STUDY_STEPS.map((step, idx) => (
           <li key={step.title}>
             <h2 className="vox-h3 flex items-baseline gap-3 text-xl">
               <span className="vox-mono text-sm text-vox-muted">{String(idx + 1).padStart(2, "0")}</span>
               {step.title}
             </h2>
             <p className="vox-body mt-2">{step.prompt}</p>
-            <textarea
-              rows={5}
-              aria-label={`Notas: ${step.title}`}
-              placeholder={step.placeholder}
-              className="mt-4 w-full rounded-lg border bg-card p-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-              style={{ borderColor: "var(--vox-whisper)" }}
-            />
           </li>
         ))}
       </ol>
+
+      <section aria-labelledby="study-notes">
+        <h2 id="study-notes" className="vox-h3 text-xl">
+          Suas notas
+        </h2>
+        <p className="vox-body mt-1 text-sm text-vox-muted">
+          Uma folha por trilha, que acompanha você em todas as sessões. Salva sozinha.
+        </p>
+        {/* Mesma posição em toda sessão: trocar ?sessao não remonta o editor. */}
+        <div className="mt-4">
+          <StudyNotes moduleId={module.id} initialContent={notes} />
+        </div>
+      </section>
 
       <footer
         className="mt-12 flex flex-wrap-reverse items-center justify-between gap-3 border-t pt-6"
         style={{ borderColor: "var(--vox-whisper)" }}
       >
-        <Button variant="ghost">
-          <VoxIcon name="arrow-left" className="size-4" />
-          Sessão anterior
-        </Button>
-        <Button>
-          Salvar e continuar
-          <VoxIcon name="arrow-right" className="size-4" />
-        </Button>
+        {viewing > 1 ? (
+          <Button variant="ghost" asChild>
+            <Link href={`/study/${module.id}?sessao=${viewing - 1}`}>
+              <VoxIcon name="arrow-left" className="size-4" />
+              Sessão anterior
+            </Link>
+          </Button>
+        ) : (
+          <span />
+        )}
+        {isCurrent ? (
+          <StudyCompleteButton moduleId={module.id} session={viewing} isLast={viewing >= total} />
+        ) : viewing < lastOpen ? (
+          <Button variant="outline" asChild>
+            <Link href={`/study/${module.id}?sessao=${viewing + 1}`}>
+              Próxima sessão
+              <VoxIcon name="arrow-right" className="size-4" />
+            </Link>
+          </Button>
+        ) : (
+          <span className="text-sm" style={{ color: "var(--vox-forest)" }}>
+            Trilha concluída
+          </span>
+        )}
       </footer>
     </div>
   );

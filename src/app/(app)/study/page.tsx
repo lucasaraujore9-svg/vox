@@ -1,4 +1,4 @@
-// Issue 010, Estudo Guiado UI proto (lista de trilhas). Behavior em 042.
+// Issue 010/042, Estudo Guiado: lista de trilhas com o progresso do usuário.
 // Estrutura: a trilha em andamento ganha destaque ("Continue de onde parou");
 // todas as trilhas seguem em lista densa, no padrão de Esboços.
 
@@ -7,56 +7,26 @@ import { Button } from "@/components/ui/button";
 import { VoxIcon } from "@/components/brand/VoxIcon";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SermonList } from "@/components/sermon/SermonListRow";
+import { listStudyModules } from "@/lib/study/queries";
 
 export const metadata = { title: "Estudo guiado" };
 
-const MOCK_MODULES = [
-  {
-    id: "m-001",
-    title: "Fundamentos da Pregação Expositiva",
-    description:
-      "Como ler um texto bíblico e construir um sermão fiel à sua intenção original.",
-    category: "homilética",
-    hours: 8.0,
-    sessions: 6,
-    progress: 40,
-  },
-  {
-    id: "m-002",
-    title: "Hermenêutica para Pregadores",
-    description: "Princípios de interpretação aplicados ao púlpito moderno.",
-    category: "hermenêutica",
-    hours: 10.0,
-    sessions: 8,
-    progress: 0,
-  },
-  {
-    id: "m-003",
-    title: "Voz e Presença no Púlpito",
-    description: "Comunicação não-verbal, ritmo, pausas e gestão de energia.",
-    category: "comunicação",
-    hours: 6.0,
-    sessions: 5,
-    progress: 100,
-  },
-  {
-    id: "m-004",
-    title: "Liderança Pastoral em Crises",
-    description: "Como conduzir a congregação em momentos de luto, conflito e mudança.",
-    category: "liderança",
-    hours: 7.5,
-    sessions: 6,
-    progress: 12,
-  },
-];
+type Row = Awaited<ReturnType<typeof listStudyModules>>[number];
 
-type StudyModule = (typeof MOCK_MODULES)[number];
-
-function status(m: StudyModule): string {
-  if (m.progress >= 100) return "Concluído";
-  if (m.progress > 0) return `${m.progress}%`;
-  return "Não iniciado";
+function status(m: Row): string {
+  if (!m.study) return "Não iniciado";
+  if (m.study.completed_at) return "Concluído";
+  return `${m.study.progress}%`;
 }
+
+function meta(m: Row): string {
+  const parts = [`${m.session_count} sessões`];
+  if (m.estimated_hours != null) parts.push(`${m.estimated_hours.toLocaleString("pt-BR")}h`);
+  if (m.study && !m.study.completed_at) parts.unshift(`sessão ${m.study.current_session} de ${m.session_count}`);
+  return parts.join(" · ");
+}
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function ProgressBar({ value }: { value: number }) {
   return (
@@ -66,15 +36,37 @@ function ProgressBar({ value }: { value: number }) {
   );
 }
 
-export default function StudyIndexPage() {
-  const modules = MOCK_MODULES;
-  const current = modules.find((m) => m.progress > 0 && m.progress < 100);
+interface PageProps {
+  searchParams: Promise<{ categoria?: string }>;
+}
+
+export default async function StudyIndexPage({ searchParams }: PageProps) {
+  const { categoria } = await searchParams;
+  const all = await listStudyModules();
+  const categories = [...new Set(all.map((m) => m.category).filter((c): c is string => Boolean(c)))];
+  const modules = categoria ? all.filter((m) => m.category === categoria) : all;
+  // A trilha em andamento mexida por último.
+  const current = all
+    .filter((m) => m.study && !m.study.completed_at)
+    .sort((a, b) => (b.study!.updated_at > a.study!.updated_at ? 1 : -1))[0];
+  const tabs =
+    categories.length > 1
+      ? [
+          { href: "/study", label: "Todas", active: !categoria },
+          ...categories.map((c) => ({
+            href: `/study?categoria=${encodeURIComponent(c)}`,
+            label: capitalize(c),
+            active: categoria === c,
+          })),
+        ]
+      : undefined;
 
   return (
     <div className="max-w-6xl">
       <PageHeader
         title="Estudo Guiado"
         description="Trilhas curtas de homilética, hermenêutica e presença pastoral. Suas notas de cada sessão podem virar um esboço."
+        tabs={tabs}
       />
 
       {modules.length === 0 ? (
@@ -84,7 +76,7 @@ export default function StudyIndexPage() {
         </div>
       ) : (
         <>
-          {current ? (
+          {current?.study ? (
             <section
               className="mb-10 grid gap-6 rounded-xl border bg-card p-6 md:grid-cols-[1fr_auto] md:items-end md:p-8"
               style={{ borderColor: "var(--vox-whisper)", boxShadow: "var(--vox-shadow-card)" }}
@@ -97,9 +89,9 @@ export default function StudyIndexPage() {
                 </h2>
                 <p className="vox-body mt-2 max-w-xl text-sm">{current.description}</p>
                 <div className="mt-5 max-w-md">
-                  <ProgressBar value={current.progress} />
+                  <ProgressBar value={current.study.progress} />
                   <p className="vox-mono mt-2 text-xs text-vox-muted">
-                    {current.progress}% · {current.sessions} sessões · {current.hours.toLocaleString("pt-BR")}h
+                    {current.study.progress}% · {meta(current)}
                   </p>
                 </div>
               </div>
@@ -125,16 +117,16 @@ export default function StudyIndexPage() {
                       {m.title}
                     </span>
                     <span className="mt-0.5 block truncate text-xs text-vox-muted">
-                      <span className="capitalize">{m.category}</span> · {m.sessions} sessões ·{" "}
-                      {m.hours.toLocaleString("pt-BR")}h
+                      {m.category ? <span className="capitalize">{m.category} · </span> : null}
+                      {meta(m)}
                     </span>
                   </span>
                   <span className="hidden w-28 shrink-0 sm:block">
-                    {m.progress > 0 && m.progress < 100 ? <ProgressBar value={m.progress} /> : null}
+                    {m.study && !m.study.completed_at ? <ProgressBar value={m.study.progress} /> : null}
                   </span>
                   <span
                     className="vox-mono w-24 shrink-0 text-right text-xs"
-                    style={{ color: m.progress >= 100 ? "var(--vox-forest)" : "var(--vox-muted)" }}
+                    style={{ color: m.study?.completed_at ? "var(--vox-forest)" : "var(--vox-muted)" }}
                   >
                     {status(m)}
                   </span>
