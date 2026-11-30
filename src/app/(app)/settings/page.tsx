@@ -2,6 +2,7 @@
 // Navegação vertical à esquerda (no celular, lista rolável no topo). A seção
 // ativa vem de ?tab=, então cada seção tem link próprio e só ela é renderizada.
 
+import { resolveVersion, type BibleVersionId } from "@/lib/bible/versions";
 import Link from "next/link";
 import {
   Card,
@@ -24,7 +25,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Configurações" };
 
-type BibleVersion = "ARC" | "ARA" | "NVI" | "NAA" | "NVT";
+type BibleVersion = BibleVersionId;
 
 interface ProfileData {
   name: string;
@@ -70,7 +71,8 @@ async function loadProfile(): Promise<ProfileData | null> {
   return {
     name: data.name ?? "",
     denomination: data.denomination,
-    bible_version: (data.bible_version as BibleVersion) ?? "ARC",
+    // Legado ("ARC", "NVI" em maiúsculas) vira o id da API; desconhecido cai na ACF.
+    bible_version: resolveVersion(data.bible_version),
     ai_enabled: data.ai_enabled ?? false,
     plan: (data.plan as "manuscrito" | "concilio") ?? "manuscrito",
     email: user.email ?? "",

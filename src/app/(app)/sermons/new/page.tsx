@@ -47,8 +47,9 @@ function readPrefill(params: { get(name: string): string | null }) {
   const fw = params.get("framework");
   const known = VOX_FRAMEWORKS.some((f) => f.id === fw) ? (fw as FrameworkId) : null;
   return {
-    mode: (known === "livre" ? "branco" : known ? "esboço" : "branco") as WritingMode,
-    framework: known && known !== "livre" ? known : ("expositivo" as FrameworkId),
+    mode: "esboço" as WritingMode,
+    // Sem ?framework=, começa em Folha em branco (framework "livre").
+    framework: known ?? ("livre" as FrameworkId),
     bibleRef: params.get("reference")?.trim().slice(0, 200) ?? "",
   };
 }
@@ -67,15 +68,10 @@ function NewSermonWizard() {
   const [link, setLink] = useState<LinkSelection>({ seriesId: null, courseId: null });
   const [error, setError] = useState<string | null>(null);
 
-  const isBlank = mode === "branco";
   const isSlides = mode === "apresentação";
-  // Esboço guiado precisa de framework explícito; os outros não.
-  const usesFramework = mode === "esboço";
-  // Passos visíveis dependem do modo. Folha em branco: sem estrutura e sem
-  // vínculo (atalho). Apresentação: sem estrutura.
-  const steps = STEPS.filter(
-    (s) => (s.id !== 3 || usesFramework) && (s.id !== 5 || !isBlank)
-  );
+  // Folha em branco é a estrutura "livre", para esboço ou apresentação.
+  const isBlank = framework === "livre";
+  const steps = STEPS;
   const index = Math.max(0, steps.findIndex((s) => s.id === step));
   const isLast = index === steps.length - 1;
   const current = STEPS.find((s) => s.id === step) ?? STEPS[0];
@@ -99,10 +95,8 @@ function NewSermonWizard() {
     return "esboço";
   }
 
-  function resolvedFramework(): FrameworkId | undefined {
-    if (isBlank) return "livre";
-    if (usesFramework) return framework;
-    return undefined;
+  function resolvedFramework(): FrameworkId {
+    return framework;
   }
 
   function submit() {
@@ -137,7 +131,7 @@ function NewSermonWizard() {
   }
 
   const contentLabel = CONTENT_TYPES.find((c) => c.id === contentType)?.label ?? "Sermão";
-  const modeLabel = isBlank ? "Folha em branco" : isSlides ? "Apresentação" : "Esboço guiado";
+  const modeLabel = isSlides ? "Apresentação" : "Esboço";
   const fwName = VOX_FRAMEWORKS.find((f) => f.id === framework)?.name;
 
   return (
@@ -183,7 +177,7 @@ function NewSermonWizard() {
 
           {step === 2 ? <TypePicker value={mode} onChange={setMode} /> : null}
 
-          {step === 3 && usesFramework ? (
+          {step === 3 ? (
             <>
               <FrameworkPicker value={framework} onChange={setFramework} />
               {/* Dica abre uma vez ao entrar no passo (não a cada troca de linha). */}
@@ -224,7 +218,7 @@ function NewSermonWizard() {
               >
                 <SummaryRow label="Conteúdo" value={contentLabel} />
                 <SummaryRow label="Formato" value={modeLabel} />
-                {usesFramework ? <SummaryRow label="Estrutura" value={fwName ?? "—"} /> : null}
+                <SummaryRow label="Estrutura" value={isBlank ? "Folha em branco" : (fwName ?? "—")} />
                 {bibleRef.trim() ? (
                   <SummaryRow
                     label="Texto base"
@@ -295,12 +289,12 @@ function NewSermonWizard() {
 
 const STEPS: readonly { id: Step; label: string; question: string; hint?: string }[] = [
   { id: 1, label: "Conteúdo", question: "O que você vai preparar?" },
-  { id: 2, label: "Formato", question: "Como você quer escrever?" },
+  { id: 2, label: "Formato", question: "Esboço ou apresentação?" },
   {
     id: 3,
     label: "Estrutura",
-    question: "Qual estrutura?",
-    hint: "Os blocos da estrutura viram o esqueleto do esboço no editor.",
+    question: "Folha em branco ou esboço guiado?",
+    hint: "Na estrutura guiada, os blocos viram o esqueleto do esboço (ou do comentário de cada slide).",
   },
   { id: 4, label: "Informações", question: "Título e texto base" },
   {

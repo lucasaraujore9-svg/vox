@@ -6,10 +6,10 @@ import { cn } from "@/lib/utils";
 import type { VoxIconName } from "@/components/brand/VoxIcon";
 import { ChoiceCard } from "@/components/sermon/ContentTypePicker";
 
-// O wizard usa um "modo de escrita" expandido, Folha em branco é um perfil
-// do esboço (type=esboço + framework=livre) sem wizard de framework. Não muda
-// o schema; o id "branco" só vive no wizard.
-export type WritingMode = SermonType | "branco";
+// Formato do conteúdo: esboço (texto em sessões) ou apresentação (slides com
+// comentário). Folha em branco não é formato: é uma estrutura (framework
+// "livre"), escolhida no passo seguinte para qualquer formato.
+export type WritingMode = SermonType;
 
 interface TypeOption {
   id: WritingMode;
@@ -21,20 +21,12 @@ interface TypeOption {
 
 const OPTIONS: readonly TypeOption[] = [
   {
-    id: "branco",
-    label: "Folha em branco",
-    tagline: "Escrita corrida",
-    icon: "pen",
-    description:
-      "Página em branco, sem estrutura e sem blocos. Escreva como num editor de texto comum. Pode inserir tópicos se quiser estruturar depois.",
-  },
-  {
     id: "esboço",
-    label: "Esboço guiado",
-    tagline: "Escrita por blocos",
-    icon: "list-ordered",
+    label: "Esboço",
+    tagline: "Texto em sessões",
+    icon: "draft",
     description:
-      "Escreva o sermão em blocos de uma estrutura homilética: texto bíblico, contexto, pontos, aplicação.",
+      "O sermão escrito no editor, em folha em branco ou numa estrutura guiada (texto bíblico, pontos, aplicação).",
   },
   {
     id: "apresentação",
@@ -42,7 +34,7 @@ const OPTIONS: readonly TypeOption[] = [
     tagline: "Slides com comentários",
     icon: "present",
     description:
-      "Importe seus slides (PDF ou Google Slides) e adicione comentários do apresentador para cada slide.",
+      "Seus slides (PDF) com o comentário do apresentador em cada um, em folha em branco ou numa estrutura guiada.",
   },
 ];
 
@@ -56,7 +48,7 @@ interface TypePickerProps {
 
 export function TypePicker({
   value,
-  defaultValue = "branco",
+  defaultValue = "esboço",
   onChange,
   name,
   className,

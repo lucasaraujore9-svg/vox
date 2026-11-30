@@ -10,6 +10,8 @@
 //   - Histórico das últimas 10 consultas (localStorage)
 //   - Atalho ⌘⇧B / Ctrl+Shift+B
 
+import { BibleVersionPicker } from "@/components/bible/BibleVersionSelect";
+import { useDefaultBibleVersion } from "@/components/bible/BibleVersionProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Sheet,
@@ -24,8 +26,6 @@ import { VoxIcon } from "@/components/brand/VoxIcon";
 import { toast } from "sonner";
 import { findFirstReference } from "@/lib/bible/parser";
 import {
-  BIBLE_VERSIONS,
-  DEFAULT_VERSION,
   type BibleVersionId,
 } from "@/lib/bible/versions";
 
@@ -66,7 +66,8 @@ export function BibleSidePanel({ trigger, defaultReference }: BibleSidePanelProp
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState(defaultReference ?? "");
   const [debounced, setDebounced] = useState(defaultReference ?? "");
-  const [version, setVersion] = useState<BibleVersionId>(DEFAULT_VERSION);
+  const defaultVersion = useDefaultBibleVersion();
+  const [version, setVersion] = useState<BibleVersionId>(defaultVersion);
   const [refData, setRefData] = useState<RefData | null>(null);
   const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -225,25 +226,8 @@ export function BibleSidePanel({ trigger, defaultReference }: BibleSidePanelProp
             />
           </div>
           <div className="flex items-center gap-1.5 mt-2 text-xs">
-            <span className="vox-mono text-vox-muted mr-1">Versão:</span>
-            {BIBLE_VERSIONS.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => setVersion(v.id)}
-                className="px-2 py-0.5 rounded-full vox-mono transition-colors"
-                style={{
-                  background: v.id === version ? "var(--vox-forest)" : "transparent",
-                  color: v.id === version ? "#fff" : "var(--vox-prose)",
-                  border:
-                    v.id === version
-                      ? "1px solid var(--vox-forest)"
-                      : "1px solid var(--vox-whisper)",
-                }}
-              >
-                {v.abbreviation}
-              </button>
-            ))}
+            <span className="vox-mono text-vox-muted mr-1">Versão</span>
+            <BibleVersionPicker compact value={version} onChange={setVersion} />
           </div>
         </div>
 

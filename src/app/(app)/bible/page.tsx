@@ -6,9 +6,11 @@ import { BibleApiError, fetchChapter, type BibleChapter } from "@/lib/bible/clie
 import { findBookByAbbrev } from "@/lib/bible/books";
 import {
   BIBLE_VERSIONS,
-  DEFAULT_VERSION,
+  resolveVersion,
   type BibleVersionId,
 } from "@/lib/bible/versions";
+import { getShellAccount } from "@/lib/account/server";
+import { BibleVersionSelect } from "@/components/bible/BibleVersionSelect";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { BibleChapterNav } from "@/components/bible/BibleChapterNav";
@@ -29,7 +31,10 @@ export default async function BiblePage({ searchParams }: PageProps) {
   const params = await searchParams;
   const bookAbbrev = params.book ?? "jo";
   const chapterNum = Math.max(1, parseInt(params.chapter ?? "1", 10) || 1);
-  const versionId = (params.version as BibleVersionId) ?? DEFAULT_VERSION;
+  // Sem ?version=, abre na versão padrão do perfil (Configurações).
+  const versionId = params.version
+    ? resolveVersion(params.version)
+    : (await getShellAccount()).bibleVersion;
 
   const book = findBookByAbbrev(bookAbbrev) ?? findBookByAbbrev("jo")!;
   const safeChapter = Math.min(chapterNum, book.chapters);
@@ -54,32 +59,10 @@ export default async function BiblePage({ searchParams }: PageProps) {
         description={versionMeta ? versionMeta.name : undefined}
         className="mb-6"
         actions={
-          <div
-            role="group"
-            aria-label="Versão"
-            className="inline-flex rounded-md border p-0.5"
-            style={{ borderColor: "var(--vox-whisper)" }}
-          >
-            {BIBLE_VERSIONS.map((v) => {
-              const active = v.id === versionId;
-              return (
-                <Link
-                  key={v.id}
-                  href={chapterHref(safeChapter, v.id)}
-                  aria-current={active ? "true" : undefined}
-                  title={v.name}
-                  className="vox-mono rounded-sm px-2.5 py-1 text-xs transition-colors"
-                  style={{
-                    background: active ? "var(--vox-forest-soft)" : "transparent",
-                    color: active ? "var(--vox-forest)" : "var(--vox-prose)",
-                    fontWeight: active ? 500 : 400,
-                  }}
-                >
-                  {v.abbreviation}
-                </Link>
-              );
-            })}
-          </div>
+          <BibleVersionSelect
+            value={versionId}
+            hrefs={Object.fromEntries(BIBLE_VERSIONS.map((v) => [v.id, chapterHref(safeChapter, v.id)]))}
+          />
         }
       />
 

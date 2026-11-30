@@ -5,6 +5,8 @@
 // Detecta automaticamente se você digitou uma REFERÊNCIA (vai pra fetch direto)
 // ou uma PALAVRA (vai pro endpoint de busca textual).
 
+import { BibleVersionPicker } from "@/components/bible/BibleVersionSelect";
+import { useDefaultBibleVersion } from "@/components/bible/BibleVersionProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CommandDialog,
@@ -16,7 +18,7 @@ import {
 } from "@/components/ui/command";
 import { useBibleReference } from "@/hooks/useBibleReference";
 import { findFirstReference } from "@/lib/bible/parser";
-import { DEFAULT_VERSION, type BibleVersionId, BIBLE_VERSIONS } from "@/lib/bible/versions";
+import { type BibleVersionId } from "@/lib/bible/versions";
 import { useRouter } from "next/navigation";
 
 export const OPEN_BIBLE_PALETTE_EVENT = "vox:open-bible-palette";
@@ -41,7 +43,8 @@ export function BiblePalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
-  const [version, setVersion] = useState<BibleVersionId>(DEFAULT_VERSION);
+  const defaultVersion = useDefaultBibleVersion();
+  const [version, setVersion] = useState<BibleVersionId>(defaultVersion);
   const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
   const [searchLoading, setSearchLoading] = useState(false);
   const router = useRouter();
@@ -133,25 +136,8 @@ export function BiblePalette() {
         autoFocus
       />
       <div className="px-3 py-2 border-b border-border flex items-center gap-1.5 text-xs">
-        <span className="text-vox-muted vox-mono mr-1">Versão:</span>
-        {BIBLE_VERSIONS.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            onClick={() => setVersion(v.id)}
-            className="px-2 py-0.5 rounded-full vox-mono transition-colors"
-            style={{
-              background: v.id === version ? "var(--vox-forest)" : "transparent",
-              color: v.id === version ? "#fff" : "var(--vox-prose)",
-              border:
-                v.id === version
-                  ? "1px solid var(--vox-forest)"
-                  : "1px solid var(--vox-whisper)",
-            }}
-          >
-            {v.abbreviation}
-          </button>
-        ))}
+        <span className="text-vox-muted vox-mono mr-1">Versão</span>
+        <BibleVersionPicker compact value={version} onChange={setVersion} />
       </div>
       <CommandList className="max-h-[400px]">
         {!debounced ? (

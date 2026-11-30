@@ -2,6 +2,13 @@
 
 import { useState } from "react";
 import { VOX_FRAMEWORKS, type FrameworkId } from "@/lib/mocks/frameworks";
+
+const BLANK = {
+  name: "Folha em branco",
+  tagline: "Escrita corrida, sem blocos",
+  description:
+    "Página livre, como num editor de texto. Você pode inserir tópicos depois, se quiser estruturar. Em apresentações, o comentário de cada slide também começa em branco.",
+};
 import { cn } from "@/lib/utils";
 
 interface FrameworkPickerProps {
@@ -27,7 +34,14 @@ export function FrameworkPicker({
     onChange?.(id);
   }
 
-  const selected = VOX_FRAMEWORKS.find((f) => f.id === current);
+  // "Livre" aparece como Folha em branco: um tipo de esboço sem blocos, que
+  // vem primeiro; as estruturas guiadas ficam agrupadas embaixo.
+  const blank = VOX_FRAMEWORKS.find((f) => f.id === "livre");
+  const ordered = [
+    ...(blank ? [{ ...blank, name: BLANK.name, tagline: BLANK.tagline, description: BLANK.description }] : []),
+    ...VOX_FRAMEWORKS.filter((f) => f.id !== "livre"),
+  ];
+  const selected = ordered.find((f) => f.id === current);
   const selectedAccent = `var(--vox-fw-${current})`;
 
   return (
@@ -40,12 +54,18 @@ export function FrameworkPicker({
         className="self-start divide-y overflow-hidden rounded-xl border bg-card"
         style={{ borderColor: "var(--vox-whisper)", boxShadow: "var(--vox-shadow-card)" }}
       >
-        {VOX_FRAMEWORKS.map((fw) => {
+        {ordered.map((fw, idx) => {
           const isSelected = fw.id === current;
+          const isBlank = fw.id === "livre";
           const accent = `var(--vox-fw-${fw.id})`;
           return (
+            <div key={fw.id}>
+            {idx === 1 ? (
+              <p className="bg-vox-surface-deep/40 px-4 pb-1.5 pt-3 text-[11px] font-medium uppercase tracking-[0.1em] text-vox-muted">
+                Esboço guiado
+              </p>
+            ) : null}
             <label
-              key={fw.id}
               className={cn(
                 "relative flex cursor-pointer gap-3 px-4 py-3.5 transition-colors",
                 "has-[:focus-visible]:bg-accent/60",
@@ -79,17 +99,18 @@ export function FrameworkPicker({
                     {fw.name}
                   </span>
                   <span className="vox-mono shrink-0 text-[11px] text-vox-muted">
-                    {fw.outline.length} {fw.outline.length === 1 ? "bloco" : "blocos"}
+                    {isBlank ? "sem blocos" : `${fw.outline.length} ${fw.outline.length === 1 ? "bloco" : "blocos"}`}
                   </span>
                 </span>
                 <span className="mt-0.5 block text-sm text-vox-prose">{fw.tagline}</span>
-                {isSelected ? (
+                {isSelected && !isBlank ? (
                   <span className="vox-mono mt-2 block text-[11px] leading-relaxed text-vox-muted lg:hidden">
                     {fw.outline.join(" · ")}
                   </span>
                 ) : null}
               </span>
             </label>
+            </div>
           );
         })}
       </div>
@@ -106,6 +127,8 @@ export function FrameworkPicker({
         </p>
         <h3 className="vox-h3 mt-3 text-2xl">{selected.tagline}</h3>
         <p className="vox-body mt-3 text-sm">{selected.description}</p>
+        {selected.id === "livre" ? null : (
+        <>
         <p className="mt-6 text-xs font-medium text-vox-muted">Blocos desta estrutura</p>
         <ol className="mt-3 space-y-0 border-l pl-4" style={{ borderColor: "var(--vox-whisper-strong)" }}>
           {selected.outline.map((block, idx) => (
@@ -117,6 +140,8 @@ export function FrameworkPicker({
             </li>
           ))}
         </ol>
+        </>
+        )}
       </aside>
       ) : null}
     </div>

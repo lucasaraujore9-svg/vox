@@ -4,6 +4,7 @@
 // Cada aba de /settings tem sua própria action pra patch parcial e
 // mensagens de erro localizadas.
 
+import { BIBLE_VERSIONS, type BibleVersionId } from "@/lib/bible/versions";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
@@ -53,7 +54,7 @@ export async function updateProfileBasicAction(
 // === Preferências (Tradução padrão da bíblia) ===
 
 const preferencesSchema = z.object({
-  bible_version: z.enum(["ARC", "ARA", "NVI", "NAA", "NVT"]),
+  bible_version: z.enum(BIBLE_VERSIONS.map((v) => v.id) as [BibleVersionId, ...BibleVersionId[]]),
 });
 
 export async function updatePreferencesAction(

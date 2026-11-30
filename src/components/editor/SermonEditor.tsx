@@ -26,6 +26,7 @@ import { useAutoSave, type AutoSaveStatus } from "@/hooks/useAutoSave";
 import { createClient } from "@/lib/supabase/client";
 import { getPending } from "@/lib/offline/db";
 import { VoxIcon } from "@/components/brand/VoxIcon";
+import { useDefaultBibleVersion } from "@/components/bible/BibleVersionProvider";
 
 interface SermonEditorProps {
   /** ID do sermão no Supabase, necessário pra auto-save. Quando omitido, o editor opera só no estado local. */
@@ -85,9 +86,11 @@ export function SermonEditor({
   sermonId,
   framework,
   initialContent,
-  bibleVersion = "acf",
+  bibleVersion: bibleVersionProp,
   onChange,
 }: SermonEditorProps) {
+  const defaultBibleVersion = useDefaultBibleVersion();
+  const bibleVersion = bibleVersionProp ?? defaultBibleVersion;
   const [content, setContent] = useState<SermonContent>(initialContent);
   const [recoveredFromOffline, setRecoveredFromOffline] = useState(false);
 

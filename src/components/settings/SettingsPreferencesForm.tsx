@@ -19,16 +19,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { updatePreferencesAction } from "@/lib/profile/actions";
+import { BIBLE_VERSIONS, type BibleVersionId } from "@/lib/bible/versions";
 
-type BibleVersion = "ARC" | "ARA" | "NVI" | "NAA" | "NVT";
-
-const VERSIONS: { value: BibleVersion; label: string }[] = [
-  { value: "ARC", label: "ARC, Almeida Revista e Corrigida" },
-  { value: "ARA", label: "ARA, Almeida Revista e Atualizada" },
-  { value: "NVI", label: "NVI, Nova Versão Internacional" },
-  { value: "NAA", label: "NAA, Nova Almeida Atualizada" },
-  { value: "NVT", label: "NVT, Nova Versão Transformadora" },
-];
+// Lista única: as versões que a API bíblica realmente tem.
+type BibleVersion = BibleVersionId;
 
 export function SettingsPreferencesForm({
   initialVersion,
@@ -71,9 +65,9 @@ export function SettingsPreferencesForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {VERSIONS.map((v) => (
-                  <SelectItem key={v.value} value={v.value}>
-                    {v.label}
+                {BIBLE_VERSIONS.map((v) => (
+                  <SelectItem key={v.id} value={v.id}>
+                    {v.abbreviation}, {v.name}
                   </SelectItem>
                 ))}
               </SelectContent>

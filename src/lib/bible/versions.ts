@@ -1,7 +1,20 @@
-// Versões bíblicas suportadas pela API abibliadigital.api.br.
 // Apenas as PT-BR são expostas na UI; ACF é o default editorial do VOX.
 
-export type BibleVersionId = "acf" | "nvi" | "nvt" | "apee";
+// Todas as versões em português que a API abibliadigital.api.br oferece
+// (GET /api/versions). Nomes conforme damarals/biblias, fonte dos dados.
+// A RA não está na API nova.
+export type BibleVersionId =
+  | "acf"
+  | "nvi"
+  | "nvt"
+  | "ntlh"
+  | "as21"
+  | "aa"
+  | "blivre"
+  | "alm1911"
+  | "ol"
+  | "mens"
+  | "apee";
 
 export interface BibleVersion {
   id: BibleVersionId;
@@ -9,36 +22,20 @@ export interface BibleVersion {
   abbreviation: string;
   /** Nome completo */
   name: string;
-  /** Curiosidade pra o pastor: ano de publicação ou nota */
-  note?: string;
 }
 
 export const BIBLE_VERSIONS: readonly BibleVersion[] = [
-  {
-    id: "acf",
-    abbreviation: "ACF",
-    name: "Almeida Corrigida Fiel",
-    note: "Versão tradicional, base Textus Receptus",
-  },
-  {
-    id: "nvi",
-    abbreviation: "NVI",
-    name: "Nova Versão Internacional",
-    note: "Tradução contemporânea, base eclética",
-  },
-  // A RA saiu: a API nova (abibliadigital.api.br) não tem essa versão.
-  {
-    id: "nvt",
-    abbreviation: "NVT",
-    name: "Nova Versão Transformadora",
-    note: "Linguagem atual, foco na clareza",
-  },
-  {
-    id: "apee",
-    abbreviation: "APEE",
-    name: "Almeida Português Europeu",
-    note: "Português europeu",
-  },
+  { id: "acf", abbreviation: "ACF", name: "Almeida Corrigida Fiel" },
+  { id: "nvi", abbreviation: "NVI", name: "Nova Versão Internacional" },
+  { id: "nvt", abbreviation: "NVT", name: "Nova Versão Transformadora" },
+  { id: "ntlh", abbreviation: "NTLH", name: "Nova Tradução na Linguagem de Hoje" },
+  { id: "as21", abbreviation: "AS21", name: "Almeida Século 21" },
+  { id: "aa", abbreviation: "AA", name: "Almeida Atualizada" },
+  { id: "blivre", abbreviation: "BLIVRE", name: "Bíblia Livre" },
+  { id: "alm1911", abbreviation: "ALM1911", name: "Almeida 1911" },
+  { id: "ol", abbreviation: "OL", name: "O Livro" },
+  { id: "mens", abbreviation: "MENS", name: "A Mensagem" },
+  { id: "apee", abbreviation: "APEE", name: "Almeida Português Europeu" },
 ];
 
 export const DEFAULT_VERSION: BibleVersionId = "acf";
