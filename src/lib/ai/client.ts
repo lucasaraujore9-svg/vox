@@ -45,7 +45,7 @@ const DEFAULT_PRICES: Record<string, ModelPrice> = {
 const DEFAULT_AI_SETTINGS: AISettings = {
   active_model: DEFAULT_MODEL,
   model_prices: DEFAULT_PRICES,
-  monthly_user_cap_usd: 5,
+  monthly_user_cap_usd: 10,
 };
 
 /** Lê a config global da IA. Fallback pros defaults se a tabela não existe. */
@@ -66,7 +66,7 @@ export async function loadAISettings(): Promise<AISettings> {
     model_prices:
       (data.model_prices as unknown as Record<string, ModelPrice>) ??
       DEFAULT_PRICES,
-    monthly_user_cap_usd: Number(data.monthly_user_cap_usd ?? 5),
+    monthly_user_cap_usd: Number(data.monthly_user_cap_usd ?? 10),
   };
 }
 
