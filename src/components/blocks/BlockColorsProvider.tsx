@@ -5,7 +5,7 @@
 
 import { createContext, useContext, useMemo } from "react";
 import type { BlockTypeId } from "@/lib/mocks/blocks";
-import { VOX_BLOCK_TYPES } from "@/lib/mocks/blocks";
+import { VOX_BLOCK_TYPES, blockColorVarName } from "@/lib/mocks/blocks";
 
 export type BlockColorMap = Record<BlockTypeId, string>;
 
@@ -24,9 +24,11 @@ export function BlockColorsProvider({
   value: BlockColorMap;
   children: React.ReactNode;
 }) {
+  // Só os valores aceitos pelo servidor (hex, rgb() ou var(--...)), então
+  // não há como injetar CSS arbitrário aqui.
   const css = useMemo(() => {
     const lines = Object.entries(value)
-      .map(([id, color]) => `  --vox-block-${id.replace(/_/g, "-")}: ${color};`)
+      .map(([id, color]) => `  ${blockColorVarName(id as BlockTypeId)}: ${color};`)
       .join("\n");
     return `:root {\n${lines}\n}`;
   }, [value]);

@@ -140,6 +140,37 @@ export function getBlockType(id: BlockTypeId): BlockType | undefined {
   return VOX_BLOCK_TYPES.find((b) => b.id === id);
 }
 
+/** Cores padrão por tipo (valores crus: servem a exportação e à API). */
+export const BLOCK_DEFAULT_COLORS = Object.fromEntries(
+  VOX_BLOCK_TYPES.map((b) => [b.id, b.color])
+) as Record<BlockTypeId, string>;
+
+/** Nome da variável CSS que carrega a cor escolhida pelo usuário. */
+export function blockColorVarName(id: BlockTypeId): string {
+  return `--vox-block-${id.replace(/_/g, "-")}`;
+}
+
+/**
+ * Cor do bloco nas telas de edição (editor, comentário de slide, estudo):
+ * a escolha do usuário (BlockColorsProvider injeta a variável) com o padrão
+ * como fallback. As telas de apresentação usam blockColor(), calibrada para
+ * contraste à distância, e não seguem a preferência.
+ */
+export function editorBlockColor(id: BlockTypeId): string {
+  return `var(${blockColorVarName(id)}, ${BLOCK_DEFAULT_COLORS[id] ?? "var(--vox-prose)"})`;
+}
+
+/** Junta as preferências salvas aos padrões; ignora tipos desconhecidos. */
+export function mergeBlockColors(
+  rows: ReadonlyArray<{ block_type: string; color: string }>
+): Record<BlockTypeId, string> {
+  const merged = { ...BLOCK_DEFAULT_COLORS };
+  for (const row of rows) {
+    if (row.block_type in merged && row.color) merged[row.block_type as BlockTypeId] = row.color;
+  }
+  return merged;
+}
+
 /**
  * Cores dos rótulos de bloco por superfície, todas medidas em ≥ 4.5:1.
  *

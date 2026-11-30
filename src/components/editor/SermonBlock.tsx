@@ -3,6 +3,7 @@
 
 "use client";
 
+import { editorBlockColor } from "@/lib/mocks/blocks";
 import { useState } from "react";
 import type { BlockType } from "@/lib/mocks/blocks";
 import { cn } from "@/lib/utils";
@@ -35,7 +36,7 @@ export function SermonBlock({
     >
       <span
         className="absolute left-0 top-6 bottom-6 w-1 rounded-r"
-        style={{ background: type.color }}
+        style={{ background: editorBlockColor(type.id) }}
         aria-hidden
       />
 
@@ -46,8 +47,8 @@ export function SermonBlock({
               {String(number).padStart(2, "0")}
             </span>
           ) : null}
-          <span className="inline-block size-2 rounded-full" style={{ background: type.color }} />
-          <p className="vox-eyebrow" style={{ color: type.color }}>
+          <span className="inline-block size-2 rounded-full" style={{ background: editorBlockColor(type.id) }} />
+          <p className="vox-eyebrow" style={{ color: editorBlockColor(type.id) }}>
             {type.label}
           </p>
           {!type.visibleInPresentation ? (

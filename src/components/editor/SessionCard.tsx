@@ -22,7 +22,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
-import { VOX_BLOCK_TYPES, type BlockTypeId, getBlockType } from "@/lib/mocks/blocks";
+import { VOX_BLOCK_TYPES, type BlockTypeId, getBlockType, editorBlockColor } from "@/lib/mocks/blocks";
 import type { SessionNode, SessionRole } from "@/lib/sermons/sessions";
 import type { BibleVersionId } from "@/lib/bible/versions";
 import { InlineReferenceHints } from "@/components/bible/InlineReferenceHints";
@@ -366,11 +366,11 @@ function SessionItemRow({
               >
                 <span
                   className="inline-block size-1.5 rounded-full"
-                  style={{ background: blockType.color }}
+                  style={{ background: editorBlockColor(blockType.id) }}
                 />
                 <p
                   className="vox-eyebrow hover:opacity-70 transition-opacity"
-                  style={{ color: blockType.color }}
+                  style={{ color: editorBlockColor(blockType.id) }}
                 >
                   {displayLabel}
                 </p>
@@ -388,7 +388,7 @@ function SessionItemRow({
                   >
                     <span
                       className="inline-block size-1.5 rounded-full mr-2"
-                      style={{ background: b.color }}
+                      style={{ background: editorBlockColor(b.id) }}
                     />
                     {b.label}
                   </DropdownMenuItem>
@@ -420,7 +420,7 @@ function SessionItemRow({
                 >
                   <p
                     className="vox-eyebrow mb-2"
-                    style={{ color: blockType.color }}
+                    style={{ color: editorBlockColor(blockType.id) }}
                   >
                     {displayLabel}
                   </p>
@@ -563,7 +563,7 @@ function AddItemMenu({
             >
               <span
                 className="inline-block size-1.5 rounded-full mr-2"
-                style={{ background: b.color }}
+                style={{ background: editorBlockColor(b.id) }}
               />
               {b.label}
             </DropdownMenuItem>

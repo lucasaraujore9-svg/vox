@@ -1,11 +1,12 @@
-// Issue 044, defaults canônicos das cores de bloco e Server Action de persistência.
-
 "use server";
+
+// Issue 044, Server Actions de persistência das cores de bloco. Padrões e o
+// merge ficam em lib/mocks/blocks (arquivo "use server" só exporta async).
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { VOX_BLOCK_TYPES, type BlockTypeId } from "@/lib/mocks/blocks";
+import { mergeBlockColors, type BlockTypeId } from "@/lib/mocks/blocks";
 
 const HEX_OR_VAR = /^(#[0-9a-fA-F]{3,8}|rgba?\(.+\)|var\(--[\w-]+(?:,\s*.+)?\))$/;
 
@@ -19,13 +20,6 @@ const upsertSchema = z.object({
 });
 
 export type ColorMap = Record<BlockTypeId, string>;
-
-export function defaultColors(): ColorMap {
-  return VOX_BLOCK_TYPES.reduce((acc, block) => {
-    acc[block.id] = block.color;
-    return acc;
-  }, {} as ColorMap);
-}
 
 export async function upsertBlockColors(
   preferences: Array<{ block_type: string; color: string }>
@@ -52,27 +46,21 @@ export async function upsertBlockColors(
     .upsert(rows, { onConflict: "user_id,block_type" });
   if (error) return { ok: false, error: error.message };
 
-  revalidatePath("/settings/blocks");
+  // As cores valem no layout inteiro (editor, slides, estudo).
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
+/** Cores do usuário logado já mescladas aos padrões. */
 export async function loadBlockColors(): Promise<ColorMap> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return defaultColors();
-
+  if (!user) return mergeBlockColors([]);
   const { data } = await supabase
     .from("block_color_preferences")
     .select("block_type, color")
     .eq("user_id", user.id);
-
-  const merged = defaultColors();
-  for (const row of data ?? []) {
-    if (row.block_type in merged) {
-      merged[row.block_type as BlockTypeId] = row.color;
-    }
-  }
-  return merged;
+  return mergeBlockColors(data ?? []);
 }
