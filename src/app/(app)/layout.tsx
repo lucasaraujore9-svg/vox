@@ -1,19 +1,22 @@
-// Layout da área protegida. Sidebar colapsável + AppHeader (logout + offline) + palette ⌘⇧B.
+// Layout da área protegida: menu lateral (md+), barra superior e de abas no
+// celular, paleta bíblica ⌘⇧B. A conta é lida aqui e vai para os dois menus.
 
-import { AppHeader } from "@/components/shared/AppHeader";
 import { AppSidebar } from "@/components/shared/AppSidebar";
+import { MobileNav } from "@/components/shared/MobileNav";
 import { BiblePalette } from "@/components/bible/BiblePalette";
+import { getShellAccount } from "@/lib/account/server";
 
-export default function AppLayout({
+export default async function AppLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const account = await getShellAccount();
   return (
     <div className="min-h-screen flex">
-      <AppSidebar />
-      <main className="flex-1 px-4 sm:px-6 lg:px-10 py-6 sm:py-8 max-w-full overflow-x-hidden min-w-0">
-        <AppHeader />
+      <AppSidebar account={account} />
+      <main className="flex-1 min-w-0 max-w-full overflow-x-clip px-4 sm:px-6 lg:px-10 pb-24 md:pb-12 md:pt-10">
+        <MobileNav account={account} />
         {children}
       </main>
       <BiblePalette />

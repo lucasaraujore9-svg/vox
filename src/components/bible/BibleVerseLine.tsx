@@ -104,7 +104,7 @@ export function BibleVerseLine({
               }}
             >
               <VoxIcon name="file-plus" className="size-4 mr-2" />
-              Começar sermão daqui
+              Começar esboço daqui
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

@@ -30,10 +30,12 @@ import type { ContentType, SermonType } from "@/types/database";
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ aba?: string }>;
 }
 
-export default async function SermonEditorPage({ params }: PageProps) {
+export default async function SermonEditorPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const { aba } = await searchParams;
 
   const useSupabase =
     Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
@@ -123,12 +125,16 @@ export default async function SermonEditorPage({ params }: PageProps) {
     : { href: "/sermons", label: "Esboços" };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 min-w-0">
+    <div className="max-w-5xl mx-auto space-y-6 min-w-0 md:-mt-10">
       {/* Cabeçalho em três linhas: contexto (voltar + tipo) e ações · título
          editável · metadados. "Apresentar" é a única ação primária; o resto
          fica em ghost ou no menu "...". */}
-      <header className="space-y-2">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
+      {/* Barra de contexto e ações fica presa no topo ao rolar o esboço
+         (filha direta do container da página, senão o sticky para no header). */}
+        <div
+          className="sticky top-14 md:top-0 z-20 -mx-4 sm:-mx-6 lg:-mx-10 px-4 sm:px-6 lg:px-10 py-3 flex items-center justify-between gap-3 flex-wrap backdrop-blur border-b"
+          style={{ background: "color-mix(in srgb, var(--vox-bg) 90%, transparent)", borderColor: "var(--vox-whisper)" }}
+        >
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
             <Link
               href={back.href}
@@ -168,15 +174,7 @@ export default async function SermonEditorPage({ params }: PageProps) {
             ) : null}
           </div>
           <div className="flex items-center gap-1 flex-wrap">
-            <BibleSidePanel
-              defaultReference={sermon.bible_ref}
-              trigger={
-                <Button variant="ghost" size="sm" aria-label="Abrir Bíblia">
-                  <VoxIcon name="book" className="size-4 sm:mr-1" />
-                  <span className="hidden sm:inline">Bíblia</span>
-                </Button>
-              }
-            />
+            <BibleSidePanel defaultReference={sermon.bible_ref} />
             {aiEnabled ? (
               <ExegesisSidePanel
                 sermonId={sermon.id}
@@ -212,6 +210,7 @@ export default async function SermonEditorPage({ params }: PageProps) {
           </div>
         </div>
 
+      <header className="space-y-2">
         <SermonTitleField sermonId={sermon.id} initialTitle={sermon.title} />
 
         <div className="flex items-center gap-3 flex-wrap text-xs">
@@ -235,6 +234,33 @@ export default async function SermonEditorPage({ params }: PageProps) {
       </header>
 
       {sermon.type === "apresentação" ? (
+        // Apresentação tem dois lados: os slides (com comentário por slide) e
+        // o esboço completo do sermão, na mesma estrutura de um esboço comum.
+        <nav aria-label="Seções" className="flex gap-6 border-b" style={{ borderColor: "var(--vox-whisper)" }}>
+          {[
+            { key: "slides", label: "Slides", href: `/sermons/${sermon.id}` },
+            { key: "esboco", label: "Esboço completo", href: `/sermons/${sermon.id}?aba=esboco` },
+          ].map((t) => {
+            const active = (aba === "esboco" ? "esboco" : "slides") === t.key;
+            return (
+              <Link
+                key={t.key}
+                href={t.href}
+                aria-current={active ? "page" : undefined}
+                className={`-mb-px border-b-2 pb-3 text-sm transition-colors ${
+                  active
+                    ? "border-[var(--vox-forest)] text-vox-ink font-medium"
+                    : "border-transparent text-vox-muted hover:text-vox-ink"
+                }`}
+              >
+                {t.label}
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
+
+      {sermon.type === "apresentação" && aba !== "esboco" ? (
         <SlidesPanel
           sermonId={sermon.id}
           slides={slides.map((s) => ({

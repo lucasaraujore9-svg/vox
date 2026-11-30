@@ -1,9 +1,11 @@
 // Issue 009 (parcial), listagem de cursos. Editor entra em /courses/[id].
+// Ainda proto: dados em MOCK_COURSES até a issue 041 ligar ao Supabase.
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { VoxIcon } from "@/components/brand/VoxIcon";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { SermonList } from "@/components/sermon/SermonListRow";
 
 export const metadata = { title: "Cursos" };
 
@@ -24,50 +26,61 @@ const MOCK_COURSES = [
   },
 ];
 
-
 export default function CoursesPage() {
+  const courses = MOCK_COURSES;
   return (
-    <div className="space-y-8 max-w-6xl">
-      <header className="flex items-end justify-between gap-6 flex-wrap">
-        <div>
-          <p className="vox-eyebrow">Educação</p>
-          <h1 className="vox-h1 mt-3">Cursos</h1>
-          <p className="vox-body mt-3 max-w-xl">
-            Organize aulas em trilhas com ementa, objetivos de aprendizagem e carga horária.
+    <div className="max-w-6xl">
+      <PageHeader
+        title="Cursos"
+        description="Aulas organizadas em trilhas, com ementa, objetivos e carga horária."
+        actions={
+          <Button asChild>
+            <Link href="/courses/new">
+              <VoxIcon name="plus" className="size-4" />
+              Novo curso
+            </Link>
+          </Button>
+        }
+      />
+
+      {courses.length === 0 ? (
+        <div className="rounded-xl border border-dashed p-10" style={{ borderColor: "var(--vox-whisper-strong)" }}>
+          <p className="vox-h3 text-lg">Nenhum curso ainda</p>
+          <p className="vox-body mt-2 text-sm">
+            Crie um curso pelo botão Novo curso e vincule a ele as aulas que você já escreveu.
           </p>
         </div>
-        <Button asChild size="lg">
-          <Link href="/courses/new">
-            <VoxIcon name="plus" />
-            Novo curso
-          </Link>
-        </Button>
-      </header>
-
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {MOCK_COURSES.map((course) => (
-          <Card key={course.id}>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <span className="vox-mono text-xs text-vox-muted">
-                  {course.hours.toLocaleString("pt-BR")}h
-                </span>
-              </div>
-              <CardTitle className="mt-3 text-lg">
-                <Link href={`/courses/${course.id}`} className="hover:text-vox-forest">
-                  {course.title}
+      ) : (
+        <>
+          <p className="vox-mono mb-3 text-xs text-vox-muted">
+            {courses.length} {courses.length === 1 ? "curso" : "cursos"}
+          </p>
+          <SermonList>
+            {courses.map((course) => (
+              <li key={course.id}>
+                <Link
+                  href={`/courses/${course.id}`}
+                  className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-accent/40"
+                >
+                  <VoxIcon name="graduation-cap" size={16} className="shrink-0 text-vox-muted" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] text-vox-ink underline-offset-4 group-hover:underline">
+                      {course.title}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-vox-muted">{course.ementa}</span>
+                  </span>
+                  <span className="vox-mono hidden shrink-0 text-xs text-vox-muted sm:block">
+                    {course.lesson_count} {course.lesson_count === 1 ? "aula" : "aulas"}
+                  </span>
+                  <span className="vox-mono w-12 shrink-0 text-right text-xs text-vox-muted">
+                    {course.hours.toLocaleString("pt-BR")}h
+                  </span>
                 </Link>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="vox-body text-sm">{course.ementa}</p>
-              <p className="vox-mono text-xs text-vox-muted mt-5">
-                {course.lesson_count} aulas vinculadas
-              </p>
-            </CardContent>
-          </Card>
-        ))}
-      </section>
+              </li>
+            ))}
+          </SermonList>
+        </>
+      )}
     </div>
   );
 }

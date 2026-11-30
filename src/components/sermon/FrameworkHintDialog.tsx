@@ -3,7 +3,7 @@
 // Dialog modal com a dica do framework escolhido.
 // Mostrado automaticamente no wizard (se não silenciado) e reabrível pelo editor.
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -33,7 +33,11 @@ export function FrameworkHintDialog({
   onOpenChange,
   autoOpen = false,
 }: FrameworkHintDialogProps) {
-  const [internalOpen, setInternalOpen] = useState(false);
+  // Auto-open: só ao montar (não a cada troca de estrutura), se ainda não foi
+  // silenciado. O wizard monta o dialog depois de interação, então não há SSR.
+  const [internalOpen, setInternalOpen] = useState(
+    () => autoOpen && !loadDismissed().has(framework)
+  );
   const [dontShow, setDontShow] = useState(false);
   const open = controlledOpen ?? internalOpen;
   const setOpen = (next: boolean) => {
@@ -41,15 +45,6 @@ export function FrameworkHintDialog({
     onOpenChange?.(next);
   };
 
-  // Auto-open: ao montar, abre se ainda não foi silenciado
-  useEffect(() => {
-    if (!autoOpen) return;
-    const dismissed = loadDismissed();
-    if (!dismissed.has(framework)) {
-      setOpen(true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoOpen, framework]);
 
   const hint = FRAMEWORK_HINTS[framework];
   const accent = `var(--vox-fw-${framework})`;

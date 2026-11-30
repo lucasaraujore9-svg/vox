@@ -1,15 +1,16 @@
-// Leitor bíblico reformulado.
-// Layout: rail compacto com livros + main centralizado com versículos em prose
-// generoso + ação por versículo no hover + nav prev/next destacada.
+// Leitor bíblico: cabeçalho compacto (versão à direita), barra de livro e
+// capítulo (gruda no topo no celular) e o texto em largura de leitura.
 
 import Link from "next/link";
-import { fetchChapter } from "@/lib/bible/client";
-import { BIBLE_BOOKS, findBookByAbbrev, type BookInfo } from "@/lib/bible/books";
+import { BibleApiError, fetchChapter, type BibleChapter } from "@/lib/bible/client";
+import { findBookByAbbrev } from "@/lib/bible/books";
 import {
   BIBLE_VERSIONS,
   DEFAULT_VERSION,
   type BibleVersionId,
 } from "@/lib/bible/versions";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { Button } from "@/components/ui/button";
 import { BibleChapterNav } from "@/components/bible/BibleChapterNav";
 import { BibleVerseLine } from "@/components/bible/BibleVerseLine";
 import { VoxIcon } from "@/components/brand/VoxIcon";
@@ -33,114 +34,88 @@ export default async function BiblePage({ searchParams }: PageProps) {
   const book = findBookByAbbrev(bookAbbrev) ?? findBookByAbbrev("jo")!;
   const safeChapter = Math.min(chapterNum, book.chapters);
   const versionMeta = BIBLE_VERSIONS.find((v) => v.id === versionId);
+  const reference = `${book.name} ${safeChapter}`;
+  const chapterHref = (n: number, v: BibleVersionId = versionId) =>
+    `/bible?book=${book.abbrev}&chapter=${n}&version=${v}`;
 
-  let chapter;
-  let error: string | null = null;
+  let chapter: BibleChapter | undefined;
+  // Nunca exibir a mensagem crua da API (vem com HTML do provedor).
+  let errorStatus: number | null = null;
   try {
     chapter = await fetchChapter(versionId, book.abbrev, safeChapter);
   } catch (err) {
-    error = err instanceof Error ? err.message : "Erro ao buscar capítulo";
+    errorStatus = err instanceof BibleApiError ? err.status : 0;
   }
 
   return (
-    <div className="grid lg:grid-cols-[240px_minmax(0,1fr)] gap-10 max-w-7xl">
-      {/* Rail compacto */}
-      <aside className="space-y-6 self-start lg:sticky lg:top-4">
-        <header>
-          <p className="vox-eyebrow text-xs">Leitura</p>
-          <h1
-            className="vox-h2 mt-2"
-            style={{ fontSize: "var(--vox-text-2xl)" }}
-          >
-            Bíblia
-          </h1>
-        </header>
-
-        <div className="space-y-2">
-          <p className="vox-eyebrow text-[10px]">Versão</p>
-          <div className="flex flex-wrap gap-1.5">
-            {BIBLE_VERSIONS.map((v) => (
-              <Link
-                key={v.id}
-                href={`/bible?book=${book.abbrev}&chapter=${safeChapter}&version=${v.id}`}
-                className="px-2 py-0.5 rounded-full text-[11px] vox-mono transition-colors"
-                style={{
-                  background:
-                    v.id === versionId ? "var(--vox-forest)" : "transparent",
-                  color: v.id === versionId ? "#fff" : "var(--vox-prose)",
-                  border:
-                    v.id === versionId
-                      ? "1px solid var(--vox-forest)"
-                      : "1px solid var(--vox-whisper)",
-                }}
-              >
-                {v.abbreviation}
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* Mobile: livros recolhidos pra não empurrar o capítulo 70vh abaixo. */}
-        <details className="lg:hidden rounded-lg border border-border">
-          <summary className="cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden px-3 py-2 text-sm flex items-center justify-between gap-2">
-            <span>
-              Livros <span className="text-vox-muted">· {book.name}</span>
-            </span>
-            <VoxIcon name="chevron-down" className="size-4 text-vox-muted" />
-          </summary>
-          <div className="px-2 pb-3">
-            <BookRail current={book.abbrev} version={versionId} />
-          </div>
-        </details>
-        <div className="hidden lg:block">
-          <BookRail current={book.abbrev} version={versionId} />
-        </div>
-      </aside>
-
-      {/* Capítulo */}
-      <main className="min-w-0">
-        <header className="flex items-end justify-between gap-4 mb-8 flex-wrap pb-6 border-b border-border">
-          <div>
-            <p className="vox-eyebrow">
-              {book.testament === "VT" ? "Antigo Testamento" : "Novo Testamento"}{" "}
-              · {book.name}
-            </p>
-            <h2
-              className="vox-h1 mt-2"
-              style={{
-                fontSize: "clamp(36px, 4vw, 48px)",
-                letterSpacing: "-0.015em",
-              }}
-            >
-              Capítulo {safeChapter}
-            </h2>
-            {versionMeta ? (
-              <p className="vox-mono text-xs text-vox-muted mt-3">
-                {versionMeta.name}
-                {versionMeta.note ? ` · ${versionMeta.note}` : ""}
-              </p>
-            ) : null}
-          </div>
-          <BibleChapterNav
-            book={book}
-            current={safeChapter}
-            version={versionId}
-          />
-        </header>
-
-        {error ? (
+    <div className="max-w-3xl">
+      <PageHeader
+        title="Bíblia"
+        description={versionMeta ? versionMeta.name : undefined}
+        className="mb-6"
+        actions={
           <div
-            className="rounded-lg p-5 text-sm"
-            style={{
-              background: "rgba(225,29,72,0.08)",
-              border: "1px solid rgba(225,29,72,0.2)",
-              color: "var(--vox-destructive)",
-            }}
+            role="group"
+            aria-label="Versão"
+            className="inline-flex rounded-md border p-0.5"
+            style={{ borderColor: "var(--vox-whisper)" }}
           >
-            {error}
+            {BIBLE_VERSIONS.map((v) => {
+              const active = v.id === versionId;
+              return (
+                <Link
+                  key={v.id}
+                  href={chapterHref(safeChapter, v.id)}
+                  aria-current={active ? "true" : undefined}
+                  title={v.name}
+                  className="vox-mono rounded-sm px-2.5 py-1 text-xs transition-colors"
+                  style={{
+                    background: active ? "var(--vox-forest-soft)" : "transparent",
+                    color: active ? "var(--vox-forest)" : "var(--vox-prose)",
+                    fontWeight: active ? 500 : 400,
+                  }}
+                >
+                  {v.abbreviation}
+                </Link>
+              );
+            })}
           </div>
+        }
+      />
+
+      {/* Barra de navegação: no celular gruda logo abaixo da barra do app. */}
+      <div
+        className="sticky top-14 z-20 -mx-4 border-y px-4 py-2 sm:-mx-6 sm:px-6 md:top-0 md:mx-0 md:rounded-lg md:border md:px-2"
+        style={{
+          borderColor: "var(--vox-whisper)",
+          background: "color-mix(in srgb, var(--vox-bg) 92%, transparent)",
+          backdropFilter: "blur(8px)",
+        }}
+      >
+        <BibleChapterNav book={book} current={safeChapter} version={versionId} />
+      </div>
+
+      <article className="mt-10">
+        <header className="mb-6 flex items-baseline justify-between gap-4">
+          <h2 className="vox-ref text-base">{reference}</h2>
+          <p className="vox-mono text-[11px] text-vox-muted">
+            {book.testament === "VT" ? "Antigo Testamento" : "Novo Testamento"}
+          </p>
+        </header>
+
+        {errorStatus !== null ? (
+          <ChapterError
+            reference={reference}
+            status={errorStatus}
+            retryHref={chapterHref(safeChapter)}
+            otherVersions={BIBLE_VERSIONS.filter((v) => v.id !== versionId).map((v) => ({
+              id: v.id,
+              label: v.abbreviation,
+              href: chapterHref(safeChapter, v.id),
+            }))}
+          />
         ) : chapter ? (
-          <article className="max-w-2xl space-y-0.5">
+          <div className="space-y-0.5">
             {chapter.verses.map((v) => (
               <BibleVerseLine
                 key={v.number}
@@ -151,117 +126,112 @@ export default async function BiblePage({ searchParams }: PageProps) {
                 text={v.text}
               />
             ))}
-          </article>
+          </div>
         ) : null}
+      </article>
 
-        {chapter ? (
-          <footer className="mt-12 pt-6 border-t border-border grid grid-cols-2 gap-4">
-            {safeChapter > 1 ? (
-              <Link
-                href={`/bible?book=${book.abbrev}&chapter=${safeChapter - 1}&version=${versionId}`}
-                className="group rounded-lg p-4 transition-colors hover:bg-accent/40"
-                style={{ border: "1px solid var(--vox-whisper)" }}
-              >
-                <p className="inline-flex items-center gap-1 vox-mono text-xs text-vox-muted">
-                  <VoxIcon name="arrow-left" className="size-3.5" />
-                  Anterior
-                </p>
-                <p className="vox-h3 mt-1.5 text-base group-hover:text-vox-forest">
-                  {book.name} {safeChapter - 1}
-                </p>
-              </Link>
-            ) : (
-              <span />
-            )}
-            {safeChapter < book.chapters ? (
-              <Link
-                href={`/bible?book=${book.abbrev}&chapter=${safeChapter + 1}&version=${versionId}`}
-                className="group rounded-lg p-4 text-right transition-colors hover:bg-accent/40"
-                style={{ border: "1px solid var(--vox-whisper)" }}
-              >
-                <p className="inline-flex items-center gap-1 vox-mono text-xs text-vox-muted">
-                  Próximo
-                  <VoxIcon name="arrow-right" className="size-3.5" />
-                </p>
-                <p className="vox-h3 mt-1.5 text-base group-hover:text-vox-forest">
-                  {book.name} {safeChapter + 1}
-                </p>
-              </Link>
-            ) : (
-              <span />
-            )}
-          </footer>
-        ) : null}
-      </main>
+      {chapter ? (
+        <footer
+          className="mt-12 grid grid-cols-2 gap-4 border-t pt-6"
+          style={{ borderColor: "var(--vox-whisper)" }}
+        >
+          {safeChapter > 1 ? (
+            <ChapterLink href={chapterHref(safeChapter - 1)} label="Anterior" target={`${book.name} ${safeChapter - 1}`} dir="prev" />
+          ) : (
+            <span />
+          )}
+          {safeChapter < book.chapters ? (
+            <ChapterLink href={chapterHref(safeChapter + 1)} label="Próximo" target={`${book.name} ${safeChapter + 1}`} dir="next" />
+          ) : (
+            <span />
+          )}
+        </footer>
+      ) : null}
     </div>
   );
 }
 
-function BookRail({
-  current,
-  version,
-}: {
-  current: string;
-  version: BibleVersionId;
-}) {
-  const vt = BIBLE_BOOKS.filter((b) => b.testament === "VT");
-  const nt = BIBLE_BOOKS.filter((b) => b.testament === "NT");
-  return (
-    <div className="space-y-5 max-h-[70vh] overflow-y-auto pr-1">
-      <BookGroup
-        label="Antigo Testamento"
-        books={vt}
-        current={current}
-        version={version}
-      />
-      <BookGroup
-        label="Novo Testamento"
-        books={nt}
-        current={current}
-        version={version}
-      />
-    </div>
-  );
-}
-
-function BookGroup({
+function ChapterLink({
+  href,
   label,
-  books,
-  current,
-  version,
+  target,
+  dir,
 }: {
+  href: string;
   label: string;
-  books: BookInfo[];
-  current: string;
-  version: BibleVersionId;
+  target: string;
+  dir: "prev" | "next";
 }) {
   return (
-    <section>
-      <p className="vox-mono text-[10px] text-vox-muted mb-2 uppercase tracking-wider">
+    <Link
+      href={href}
+      className={`group rounded-lg border p-4 transition-colors hover:bg-accent/40 ${dir === "next" ? "text-right" : ""}`}
+      style={{ borderColor: "var(--vox-whisper)" }}
+    >
+      <p className="vox-mono inline-flex items-center gap-1 text-xs text-vox-muted">
+        {dir === "prev" ? <VoxIcon name="arrow-left" className="size-3.5" /> : null}
         {label}
+        {dir === "next" ? <VoxIcon name="arrow-right" className="size-3.5" /> : null}
       </p>
-      <div className="grid grid-cols-1 gap-0.5">
-        {books.map((b) => {
-          const active = b.abbrev === current;
-          return (
-            <Link
-              key={b.abbrev}
-              href={`/bible?book=${b.abbrev}&chapter=1&version=${version}`}
-              className="block px-2 py-1 rounded-md text-xs transition-colors flex items-center justify-between"
-              style={{
-                background: active ? "var(--vox-forest-soft)" : "transparent",
-                color: active ? "var(--vox-forest)" : "var(--vox-prose)",
-                fontWeight: active ? 500 : 400,
-              }}
-            >
-              <span className="truncate">{b.name}</span>
-              <span className="vox-mono text-vox-muted text-[10px] shrink-0">
-                {b.chapters}
+      <p className="vox-h3 mt-1.5 text-base group-hover:text-vox-forest">{target}</p>
+    </Link>
+  );
+}
+
+/** Estado de erro do capítulo: explica, sem jargão, e oferece saídas. */
+function ChapterError({
+  reference,
+  status,
+  retryHref,
+  otherVersions,
+}: {
+  reference: string;
+  status: number;
+  retryHref: string;
+  otherVersions: { id: string; label: string; href: string }[];
+}) {
+  const unavailable = status === 0 || status >= 500 || status === 429;
+  return (
+    <div
+      role="alert"
+      className="rounded-xl border border-dashed px-6 py-8 sm:px-8"
+      style={{ borderColor: "var(--vox-whisper-strong)" }}
+    >
+      <span
+        className="inline-flex size-10 items-center justify-center rounded-full"
+        style={{ background: "var(--vox-surface-deep)", color: "var(--vox-prose)" }}
+      >
+        <VoxIcon name="book-open" className="size-5" />
+      </span>
+      <h3 className="vox-h3 mt-4">
+        {unavailable ? "O texto bíblico está fora do ar" : "Não foi possível abrir este capítulo"}
+      </h3>
+      <p className="vox-body mt-2 max-w-prose text-sm">
+        {unavailable
+          ? `O serviço que fornece o texto de ${reference} não respondeu agora. Costuma voltar em alguns minutos; seus esboços não são afetados.`
+          : `O serviço não encontrou ${reference} nesta versão. Tente outra versão ou outro capítulo.`}
+      </p>
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <Button asChild variant="outline">
+          <Link href={retryHref}>Tentar de novo</Link>
+        </Button>
+        {otherVersions.length > 0 ? (
+          <span className="ml-1 text-sm text-vox-muted">
+            ou ler em{" "}
+            {otherVersions.map((v, i) => (
+              <span key={v.id}>
+                {i > 0 ? ", " : null}
+                <Link href={v.href} className="vox-mono text-vox-ink underline-offset-4 hover:underline">
+                  {v.label}
+                </Link>
               </span>
-            </Link>
-          );
-        })}
+            ))}
+          </span>
+        ) : null}
       </div>
-    </section>
+      {status > 0 ? (
+        <p className="vox-mono mt-6 text-[11px] text-vox-muted">Código {status}</p>
+      ) : null}
+    </div>
   );
 }

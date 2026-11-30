@@ -1,7 +1,9 @@
 "use client";
 
-// Workspace de notas: lista à esquerda + editor à direita.
-// Em mobile, alterna entre lista e editor com botão "voltar".
+// Workspace de notas: cabeçalho (com "Nova nota" e abas Ativas/Arquivadas),
+// lista densa à esquerda + editor à direita. Em mobile, a lista ocupa a tela;
+// abrir uma nota troca para o editor em tela cheia, com "Notas" para voltar.
+// O cabeçalho mora aqui porque "Nova nota" mexe no estado da lista.
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -14,7 +16,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import Link from "next/link";
 import { VoxIcon } from "@/components/brand/VoxIcon";
 import { toast } from "sonner";
 import { RichTextItem } from "@/components/editor/RichTextItem";
@@ -27,7 +28,9 @@ import {
   updateNoteAction,
 } from "@/lib/notes/actions";
 import { previewSnippet } from "@/lib/editor/html";
+import { formatRelative } from "@/lib/relative-time";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 export interface NoteSummary {
   id: string;
@@ -191,6 +194,7 @@ export function NotesWorkspace({
     }
     setNotes((prev) => prev.filter((n) => n.id !== note.id));
     if (selectedId === note.id) setSelectedId(null);
+    setShowOnMobile("list");
     toast.success(note.archived_at ? "Nota restaurada" : "Nota arquivada");
   }
 
@@ -203,6 +207,7 @@ export function NotesWorkspace({
     }
     setNotes((prev) => prev.filter((n) => n.id !== note.id));
     if (selectedId === note.id) setSelectedId(null);
+    setShowOnMobile("list");
     toast.success("Apagada");
   }
 
@@ -226,269 +231,241 @@ export function NotesWorkspace({
       )
     : notes;
 
+  // Mobile: com a nota aberta, o editor toma a tela (sem cabeçalho nem lista).
+  const editorOpen = showOnMobile === "editor" && !!selected;
+
   return (
-    <div
-      className="flex gap-0 rounded-xl overflow-hidden"
-      style={{
-        border: "1px solid var(--vox-whisper)",
-        background: "var(--vox-surface)",
-        minHeight: "calc(100vh - 220px)",
-      }}
-    >
-      {/* Sidebar de notas */}
-      <aside
-        className={cn(
-          "flex flex-col w-full md:w-72 lg:w-80 shrink-0 border-r",
-          "md:flex",
-          showOnMobile === "list" ? "flex" : "hidden"
-        )}
-        style={{
-          borderColor: "var(--vox-whisper)",
-          background: "var(--vox-surface-elev)",
-        }}
-      >
-        <div className="p-3 border-b" style={{ borderColor: "var(--vox-whisper)" }}>
-          <div className="relative">
-            <VoxIcon
-              name="search"
-              size={14}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-vox-muted"
-            />
-            <Input
-              placeholder="Buscar nas notas…"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-8 h-9 text-sm"
-            />
-          </div>
-          {/* No arquivo não se cria nota: ela nasceria ativa e sumiria da lista. */}
-          {!archivedView ? (
-            <Button
-              size="sm"
-              onClick={newNote}
-              disabled={pending}
-              className="w-full mt-2 justify-start"
-            >
-              <VoxIcon name="plus" className="mr-1.5" />
+    <div className="max-w-6xl">
+      <PageHeader
+        className={cn(editorOpen && "hidden md:block")}
+        title="Notas"
+        description={
+          archivedView
+            ? "Notas fora da lista principal. Abra uma para restaurar ou apagar de vez."
+            : "Ideias, citações e observações da semana. Quando uma nota amadurecer, transforme em esboço."
+        }
+        actions={
+          // No arquivo não se cria nota: ela nasceria ativa e sumiria da lista.
+          archivedView ? null : (
+            <Button onClick={newNote} disabled={pending}>
+              <VoxIcon name="plus" className="size-4" />
               {pending ? "Criando…" : "Nova nota"}
             </Button>
-          ) : null}
+          )
+        }
+        tabs={[
+          { href: "/notes", label: "Ativas", active: !archivedView },
+          { href: "/notes?view=arquivo", label: "Arquivadas", active: archivedView },
+        ]}
+      />
+
+      {notes.length === 0 ? (
+        <div
+          className="rounded-xl border border-dashed p-10"
+          style={{ borderColor: "var(--vox-whisper-strong)" }}
+        >
+          <p className="vox-h3 text-lg">
+            {archivedView ? "Nada arquivado" : "Nenhuma nota ainda"}
+          </p>
+          <p className="vox-body mt-2 text-sm">
+            {archivedView
+              ? "Quando você arquivar uma nota, ela aparece aqui."
+              : "Use Nova nota para guardar uma ideia, uma citação ou algo que você ouviu na semana."}
+          </p>
         </div>
-
-        <div className="flex-1 overflow-y-auto">
-          {visibleNotes.length === 0 ? (
-            <div className="p-6 text-center text-sm text-vox-muted">
-              {archivedView
-                ? "Nenhuma nota arquivada."
-                : searchTerm
-                  ? "Nada encontrado."
-                  : "Sem notas ainda. Crie a primeira."}
-            </div>
-          ) : (
-            <ul>
-              {visibleNotes.map((note) => {
-                const active = note.id === selectedId;
-                return (
-                  <li key={note.id}>
-                    <button
-                      type="button"
-                      onClick={() => selectNote(note.id)}
-                      className={cn(
-                        "w-full text-left px-3 py-2.5 border-b transition-colors",
-                        active
-                          ? "bg-accent"
-                          : "hover:bg-accent/50"
-                      )}
-                      style={{ borderColor: "var(--vox-whisper)" }}
-                    >
-                      <div className="flex items-center gap-1.5">
-                        {note.pinned ? (
-                          <VoxIcon
-                            name="pin"
-                            size={12}
-                            label="Fixada"
-                            className="fill-current text-vox-forest"
-                          />
-                        ) : null}
-                        <p className="font-medium text-sm truncate flex-1">
-                          {note.title || "Sem título"}
-                        </p>
-                      </div>
-                      <p className="text-xs text-vox-muted mt-0.5 line-clamp-2">
-                        {previewSnippet(note.content, 120) || "Sem conteúdo"}
-                      </p>
-                      <p className="vox-mono text-[10px] text-vox-muted mt-1">
-                        {relativeTime(note.updated_at)}
-                      </p>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-
-        {/* Na vista de arquivo, a volta fica no cabeçalho da página. */}
-        {!archivedView ? (
-          <div className="border-t" style={{ borderColor: "var(--vox-whisper)" }}>
-            <Link
-              href="/notes?view=arquivo"
-              className="flex items-center justify-between gap-2 px-3 py-3 text-xs text-vox-muted hover:text-vox-ink vox-mono"
-            >
-              Arquivadas
-              <VoxIcon name="chevron-right" size={14} />
-            </Link>
-          </div>
-        ) : null}
-      </aside>
-
-      {/* Editor */}
-      <section
-        className={cn(
-          "flex-1 min-w-0 flex flex-col",
-          showOnMobile === "editor" ? "flex" : "hidden md:flex"
-        )}
-      >
-        {selected ? (
-          <>
-            <header
-              className="px-4 sm:px-6 py-3 border-b flex items-center justify-between gap-3"
-              style={{ borderColor: "var(--vox-whisper)" }}
-            >
-              <button
-                type="button"
-                onClick={() => setShowOnMobile("list")}
-                className="md:hidden -ml-1 py-2 pr-2 text-vox-muted hover:text-vox-ink flex items-center gap-1 text-sm"
-              >
-                <VoxIcon name="chevron-left" />
-                Lista
-              </button>
-              <div className="flex-1 min-w-0">
+      ) : (
+        <div
+          className="md:grid md:h-[calc(100dvh-260px)] md:min-h-[480px] md:grid-cols-[280px_1fr] md:overflow-hidden md:rounded-xl md:border md:bg-card lg:grid-cols-[320px_1fr]"
+          style={{ borderColor: "var(--vox-whisper)" }}
+        >
+          {/* Lista */}
+          <aside
+            className={cn(
+              "min-h-0 flex-col md:flex md:border-r",
+              editorOpen ? "hidden" : "flex"
+            )}
+            style={{ borderColor: "var(--vox-whisper)" }}
+          >
+            <div className="mb-3 md:mb-0 md:border-b md:p-3" style={{ borderColor: "var(--vox-whisper)" }}>
+              <div className="relative">
+                <VoxIcon
+                  name="search"
+                  size={14}
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-vox-muted"
+                />
                 <Input
-                  value={draftTitle}
-                  onChange={(e) => editTitle(e.target.value)}
-                  placeholder="Título da nota"
-                  className="border-0 px-0 focus-visible:ring-0 bg-transparent h-auto py-0.5"
-                  style={{
-                    fontFamily: "var(--vox-font-display)",
-                    fontWeight: 600,
-                    fontSize: "var(--vox-text-2xl)",
-                    letterSpacing: "-0.01em",
-                  }}
+                  placeholder="Buscar nas notas…"
+                  aria-label="Buscar nas notas"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="h-9 pl-8 text-sm"
                 />
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span
-                  className="vox-mono text-[10px] hidden sm:inline"
-                  style={{
-                    color:
-                      dirty
-                        ? "var(--vox-prose)"
-                        : "var(--vox-muted)",
-                  }}
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {visibleNotes.length === 0 ? (
+                <p className="px-4 py-6 text-sm text-vox-muted">Nada encontrado com essa busca.</p>
+              ) : (
+                <ul
+                  className="divide-y max-md:overflow-hidden max-md:rounded-xl max-md:border max-md:bg-card"
+                  style={{ borderColor: "var(--vox-whisper)" }}
                 >
-                  {savingLabel}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => togglePin(selected)}
-                  aria-label={selected.pinned ? "Desafixar" : "Fixar"}
-                  aria-pressed={selected.pinned}
-                  className={cn("px-2", selected.pinned && "text-vox-forest")}
+                  {visibleNotes.map((note) => {
+                    const active = note.id === selectedId;
+                    return (
+                      <li key={note.id}>
+                        <button
+                          type="button"
+                          onClick={() => selectNote(note.id)}
+                          aria-current={active ? "true" : undefined}
+                          className={cn(
+                            "flex w-full flex-col gap-0.5 px-4 py-3 text-left transition-colors",
+                            active
+                              ? "md:bg-accent md:shadow-[inset_2px_0_0_var(--vox-forest)]"
+                              : "hover:bg-accent/40"
+                          )}
+                        >
+                          <span className="flex items-center gap-2">
+                            {note.pinned ? (
+                              <VoxIcon
+                                name="pin"
+                                size={12}
+                                label="Fixada"
+                                className="shrink-0 fill-current text-vox-forest"
+                              />
+                            ) : null}
+                            <span className="min-w-0 flex-1 truncate text-[15px] text-vox-ink">
+                              {note.title || "Sem título"}
+                            </span>
+                            <span className="vox-mono shrink-0 text-[11px] text-vox-muted">
+                              {formatRelative(note.updated_at)}
+                            </span>
+                          </span>
+                          <span className="truncate text-xs text-vox-muted">
+                            {previewSnippet(note.content, 120) || "Sem conteúdo"}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </aside>
+
+          {/* Editor */}
+          <section
+            className={cn(
+              "min-h-0 min-w-0 flex-col md:flex",
+              editorOpen ? "flex" : "hidden"
+            )}
+          >
+            {selected ? (
+              <>
+                <div
+                  className="flex items-center gap-1 border-b pb-2 md:px-4 md:py-2"
+                  style={{ borderColor: "var(--vox-whisper)" }}
                 >
-                  <VoxIcon
-                    name="pin"
-                    className={cn(selected.pinned && "fill-current")}
-                  />
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="px-2"
-                      aria-label="Mais ações"
-                    >
-                      <VoxIcon name="more-horizontal" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuItem onSelect={() => promote(selected)}>
-                      <VoxIcon name="file-plus" className="mr-2" />
-                      Promover pra esboço
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => archive(selected)}>
-                      {selected.archived_at ? (
-                        <>
-                          <VoxIcon name="unarchive" className="mr-2" />
-                          Tirar do arquivo
-                        </>
-                      ) : (
-                        <>
-                          <VoxIcon name="archive" className="mr-2" />
-                          Arquivar
-                        </>
-                      )}
-                    </DropdownMenuItem>
-                    {selected.archived_at ? (
-                      <DropdownMenuItem
-                        onSelect={() => permaDelete(selected)}
-                        className="text-vox-destructive focus:text-vox-destructive"
-                      >
-                        <VoxIcon name="trash" className="mr-2" />
-                        Apagar permanentemente
+                  <button
+                    type="button"
+                    onClick={() => setShowOnMobile("list")}
+                    className="-ml-1 flex items-center gap-1 py-2 pr-2 text-sm text-vox-muted hover:text-vox-ink md:hidden"
+                  >
+                    <VoxIcon name="chevron-left" />
+                    Notas
+                  </button>
+                  <span
+                    className="vox-mono min-w-0 flex-1 truncate text-right text-[11px] md:text-left"
+                    style={{ color: dirty ? "var(--vox-prose)" : "var(--vox-muted)" }}
+                    aria-live="polite"
+                  >
+                    {savingLabel || `editada ${formatRelative(selected.updated_at)}`}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => togglePin(selected)}
+                    aria-label={selected.pinned ? "Desafixar" : "Fixar"}
+                    aria-pressed={selected.pinned}
+                    className={cn("px-2", selected.pinned && "text-vox-forest")}
+                  >
+                    <VoxIcon name="pin" className={cn(selected.pinned && "fill-current")} />
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" className="px-2" aria-label="Mais ações">
+                        <VoxIcon name="more-horizontal" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-56">
+                      <DropdownMenuItem onSelect={() => promote(selected)}>
+                        <VoxIcon name="file-plus" className="mr-2" />
+                        Transformar em esboço
                       </DropdownMenuItem>
-                    ) : null}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onSelect={() => archive(selected)}>
+                        {selected.archived_at ? (
+                          <>
+                            <VoxIcon name="unarchive" className="mr-2" />
+                            Tirar do arquivo
+                          </>
+                        ) : (
+                          <>
+                            <VoxIcon name="archive" className="mr-2" />
+                            Arquivar
+                          </>
+                        )}
+                      </DropdownMenuItem>
+                      {selected.archived_at ? (
+                        <DropdownMenuItem
+                          onSelect={() => permaDelete(selected)}
+                          className="text-vox-destructive focus:text-vox-destructive"
+                        >
+                          <VoxIcon name="trash" className="mr-2" />
+                          Apagar permanentemente
+                        </DropdownMenuItem>
+                      ) : null}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto py-6 md:px-10 md:py-8">
+                  <div className="mx-auto max-w-3xl">
+                    <Input
+                      value={draftTitle}
+                      onChange={(e) => editTitle(e.target.value)}
+                      placeholder="Título da nota"
+                      aria-label="Título da nota"
+                      className="h-auto border-0 bg-transparent px-0 py-0.5 shadow-none focus-visible:ring-0"
+                      style={{
+                        fontFamily: "var(--vox-font-display)",
+                        fontWeight: 600,
+                        fontSize: "var(--vox-text-2xl)",
+                        letterSpacing: "-0.01em",
+                      }}
+                    />
+                    <div className="mt-4">
+                      <RichTextItem
+                        key={selected.id}
+                        initialContent={draftContent}
+                        placeholder="Comece a escrever…"
+                        onChange={editContent}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-1 items-center justify-center px-6 text-center">
+                <div>
+                  <p className="vox-h3 text-base">Nenhuma nota aberta</p>
+                  <p className="mt-1 text-sm text-vox-muted">Escolha uma nota na lista.</p>
+                </div>
               </div>
-            </header>
-            <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
-              <div className="max-w-3xl mx-auto">
-                <RichTextItem
-                  key={selected.id}
-                  initialContent={draftContent}
-                  placeholder="Comece a escrever…"
-                  onChange={editContent}
-                />
-              </div>
-            </div>
-          </>
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-center px-6">
-            <div>
-              <VoxIcon name="note" size={40} className="text-vox-muted mx-auto mb-3" />
-              <p className="vox-h3 text-base mb-1">
-                {archivedView
-                  ? "Selecione uma nota arquivada"
-                  : "Selecione uma nota"}
-              </p>
-              <p className="text-sm text-vox-muted">
-                {archivedView
-                  ? "Ou volte pras ativas e crie uma."
-                  : "Ou crie uma nova com o botão acima."}
-              </p>
-            </div>
-          </div>
-        )}
-      </section>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
-}
-
-function relativeTime(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const minutes = Math.round(diffMs / 60_000);
-  if (minutes < 1) return "agora";
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `${days} d`;
-  return new Date(iso).toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "short",
-  });
 }

@@ -1,15 +1,15 @@
 "use client";
 
 // Modo apresentação por sessões (teleprompter).
-// Cada "slide" mostra uma sessão INTEIRA, inclusive notas pessoais (marcadas
+// Cada tela mostra uma sessão INTEIRA, inclusive notas pessoais (marcadas
 // "só você"): esta tela é de quem prega, não da projeção.
 //
-// Responsivo:
-//   - Portrait/compacto: padding lateral menor, header empilhado, peek em barra
-//                        fina acima dos controles.
-//   - Landscape:         peek flutuante no canto direito.
-// A barra de controles é a mesma dos outros modos (PresentControlBar).
-// Fonte default em telas estreitas é `md`, em landscape `lg`.
+// Layout, de cima para baixo:
+//   - progresso fixo: uma barra por sessão + "Sessão N de T" + o que vem depois
+//   - a sessão atual: título grande e itens em letra grande (rola)
+//   - a barra de controles, que some depois de alguns segundos sem mexer o
+//     mouse e volta ao mover ou tocar. O progresso nunca some.
+// Fonte default em telas estreitas é `md`, em telas largas `lg`.
 
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -20,23 +20,24 @@ import {
   sessionRoleColor,
 } from "@/lib/mocks/blocks";
 import type { SessionNode } from "@/lib/sermons/sessions";
-import { nextSessionPeek } from "@/lib/sermons/sessions";
 import { ItemContent } from "@/components/present/ItemContent";
+import { PresentEmpty } from "@/components/present/PresentEmpty";
 import { surfaceFor, usePresentTheme } from "@/lib/presenter/theme";
 import { PresentControlBar } from "@/components/present/PresentControlBar";
 import {
+  filledItems,
   useFullscreen,
+  useIdle,
   usePresentKeys,
   useWakeLock,
 } from "@/components/present/present-screen";
-import { stripHtml, previewSnippet } from "@/lib/editor/html";
 
 type FontSize = "sm" | "md" | "lg" | "xl";
 const FONT_SIZE: Record<FontSize, { px: number; lh: number }> = {
-  sm: { px: 18, lh: 1.5 },
-  md: { px: 22, lh: 1.45 },
-  lg: { px: 28, lh: 1.4 },
-  xl: { px: 36, lh: 1.35 },
+  sm: { px: 20, lh: 1.5 },
+  md: { px: 24, lh: 1.45 },
+  lg: { px: 32, lh: 1.4 },
+  xl: { px: 40, lh: 1.35 },
 };
 
 const FONT_ORDER: FontSize[] = ["sm", "md", "lg", "xl"];
@@ -55,29 +56,16 @@ interface PresentSessionsProps {
   backHref: string;
 }
 
-/** Hook simples: true quando viewport está em portrait. SSR-safe. */
-function useOrientation(): { isPortrait: boolean; isCompact: boolean } {
-  const [state, setState] = useState({ isPortrait: false, isCompact: false });
+/** true em telas estreitas (≈ tablet em pé ou menor). SSR-safe. */
+function useCompact(): boolean {
+  const [compact, setCompact] = useState(false);
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const update = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      setState({
-        isPortrait: h >= w,
-        // breakpoint compact (≈ tablet portrait ou menor)
-        isCompact: w < 900,
-      });
-    };
+    const update = () => setCompact(window.innerWidth < 900);
     update();
     window.addEventListener("resize", update);
-    window.addEventListener("orientationchange", update);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("orientationchange", update);
-    };
+    return () => window.removeEventListener("resize", update);
   }, []);
-  return state;
+  return compact;
 }
 
 export function PresentSessions({
@@ -87,25 +75,29 @@ export function PresentSessions({
   sessions,
   backHref,
 }: PresentSessionsProps) {
-  const { isPortrait, isCompact } = useOrientation();
+  const isCompact = useCompact();
   const [index, setIndex] = useState(0);
   // Em telas estreitas, default `md`; em desk, `lg`. A escolha de quem prega
   // (A− A+) vale por cima do default.
   const [fontChoice, setFontChoice] = useState<FontSize | null>(null);
   const fontSize: FontSize = fontChoice ?? (isCompact ? "md" : "lg");
   const theme = usePresentTheme();
-  const stageDark = theme === "escuro";
   const surface = surfaceFor(theme);
+  const stageDark = surface.isDark;
   const { isFullscreen, toggleFullscreen } = useFullscreen();
+  const idle = useIdle();
 
   const total = sessions.length;
   const current = sessions[index];
+  const nextSession = sessions[index + 1];
   // Teleprompter é a tela de quem prega, não a projeção: mostra tudo, inclusive
   // notas pessoais. Só a AudienceView e a projeção filtram por visibilidade.
-  const visibleItems = current?.items ?? [];
-  const peek = nextSessionPeek(sessions, index);
+  const items = filledItems(current?.items);
 
-  const next = useCallback(() => setIndex((i) => Math.min(i + 1, total - 1)), [total]);
+  const next = useCallback(
+    () => setIndex((i) => Math.max(0, Math.min(i + 1, total - 1))),
+    [total]
+  );
   const prev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
 
   const fontIdx = FONT_ORDER.indexOf(fontSize);
@@ -156,95 +148,95 @@ export function PresentSessions({
   useWakeLock();
 
   const f = FONT_SIZE[fontSize];
+  const roleColor = current ? sessionRoleColor(current.role, stageDark, index) : surface.ink;
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col${stageDark ? " stage" : ""}`}
-      style={{
-        background: stageDark ? "var(--vox-stage-bg)" : "var(--vox-bg)",
-        color: stageDark ? "#F5F2ED" : "var(--vox-ink)",
-      }}
+      className={`fixed inset-0 z-50 flex flex-col${stageDark ? " stage" : ""}${idle ? " cursor-none" : ""}`}
+      style={{ background: surface.bg, color: surface.ink }}
     >
-      <header
-        className={
-          isCompact
-            ? "px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2 flex flex-col gap-1 vox-mono text-[11px] opacity-70"
-            : "px-10 py-5 flex items-center justify-between gap-4 vox-mono text-xs opacity-70"
-        }
-      >
-        <span className="truncate">
-          {frameworkName} · {current?.title || "Sem título"} · {index + 1}/{total}
-        </span>
-        <span className="truncate">{bibleRef || title}</span>
+      {/* Progresso: uma barra por sessão. Fica sempre visível. */}
+      <header className="shrink-0 px-4 sm:px-10 pt-[max(env(safe-area-inset-top),0.75rem)] sm:pt-5">
+        <div className="flex gap-1.5" aria-hidden>
+          {sessions.map((s, i) => (
+            <span
+              key={s.id}
+              className="h-1 flex-1 rounded-full transition-colors"
+              style={{
+                background: i <= index ? "var(--vox-forest)" : surface.border,
+                opacity: i < index ? 0.45 : 1,
+              }}
+            />
+          ))}
+        </div>
+        <div className="mt-3 flex items-baseline justify-between gap-4">
+          <p className="vox-mono text-sm shrink-0" style={{ color: surface.ink }}>
+            Sessão {total > 0 ? index + 1 : 0} de {total}
+            <span className="hidden md:inline" style={{ color: surface.muted }}>
+              {" "}· {frameworkName} · {bibleRef || title}
+            </span>
+          </p>
+          <p className="text-sm truncate min-w-0" style={{ color: surface.muted }}>
+            {nextSession ? (
+              <>
+                Próximo:{" "}
+                <span className="font-semibold" style={{ color: surface.soft }}>
+                  {nextSession.title || `Sessão ${index + 2}`}
+                </span>
+              </>
+            ) : total > 0 ? (
+              "Última sessão"
+            ) : null}
+          </p>
+        </div>
       </header>
 
-      <main
-        className={
-          isCompact
-            ? "flex-1 px-4 py-2 overflow-y-auto"
-            : "flex-1 px-12 lg:px-24 py-6 overflow-y-auto"
-        }
-      >
-        {/* Reserva espaço no fim do conteúdo para o peek flutuante "Próximo"
-            não ficar por cima do texto da sessão atual ao rolar até o fim.
-            Só aplica no layout landscape (peek absoluto); em compact/portrait o
-            peek é uma barra no fluxo. */}
-        <article
-          className="max-w-5xl mx-auto w-full"
-          style={
-            peek && !(isCompact || isPortrait) ? { paddingBottom: "12rem" } : undefined
-          }
-        >
-          {current?.title ? (
-            <p
-              className={`vox-eyebrow ${isCompact ? "mb-3" : "mb-6"}`}
+      <main className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-12 lg:px-24 py-6 sm:py-10">
+        <article className="max-w-5xl mx-auto w-full">
+          {current ? (
+            <h1
+              className="vox-h1 text-balance"
               style={{
-                color: sessionRoleColor(current.role, stageDark, index),
+                color: roleColor,
+                fontSize: `${Math.round(f.px * 1.3)}px`,
+                lineHeight: 1.15,
               }}
             >
-              {current.title}
-            </p>
+              {current.title || `Sessão ${index + 1}`}
+            </h1>
           ) : null}
 
-          <div className={isCompact ? "space-y-5" : "space-y-7"}>
-            {visibleItems.map((item) => {
-              const t = getBlockType(item.type);
-              if (!t || !stripHtml(item.content).trim()) return null;
+          <div className={`${isCompact ? "mt-5 space-y-6" : "mt-8 space-y-9"}`}>
+            {items.map((item) => {
+              const t = getBlockType(item.type)!;
               const isScripture = item.type === "texto_biblico";
               const verbatim = isScripture || item.type === "citacao";
+              const tone = blockColor(t.id, stageDark);
               return (
                 <div
                   key={item.id}
-                  className="relative pl-4 sm:pl-5"
-                  style={{
-                    borderLeft: `3px solid ${blockColor(t.id, stageDark)}`,
-                  }}
+                  className="pl-4 sm:pl-6"
+                  style={{ borderLeft: `3px solid ${tone}` }}
                 >
                   {/* Mesmo código de cor da construção: ponto + rótulo no tom
                       do bloco, para consultar durante a fala pela cor. */}
                   <div className="flex items-center gap-2 mb-2">
                     <span
                       aria-hidden
-                      className="inline-block size-1.5 rounded-full shrink-0"
-                      style={{ background: blockColor(t.id, stageDark) }}
+                      className="inline-block size-2 rounded-full shrink-0"
+                      style={{ background: tone }}
                     />
-                    <p
-                      className="vox-eyebrow"
-                      style={{ color: blockColor(t.id, stageDark) }}
-                    >
+                    <p className="vox-eyebrow" style={{ color: tone }}>
                       {t.label}
                     </p>
                     {!VISIBLE_TYPES.has(item.type) ? (
-                      <span
-                        className="vox-mono italic opacity-60"
-                        style={{ fontSize: "10px" }}
-                      >
-                        (só você)
+                      <span className="vox-mono text-xs" style={{ color: surface.muted }}>
+                        só você
                       </span>
                     ) : null}
                   </div>
                   <ItemContent
-                      onDarkSurface={stageDark}
+                    onDarkSurface={stageDark}
                     html={item.content}
                     style={{
                       // Serif em itálico para o que se lê em voz alta; nota de
@@ -255,11 +247,7 @@ export function PresentSessions({
                       fontStyle: verbatim ? "italic" : "normal",
                       fontSize: `${f.px}px`,
                       lineHeight: f.lh,
-                      color: isScripture
-                        ? "var(--vox-gold)"
-                        : stageDark
-                          ? "#F5F2ED"
-                          : "var(--vox-ink)",
+                      color: isScripture ? "var(--vox-gold)" : surface.ink,
                       wordBreak: "break-word",
                     }}
                   />
@@ -267,71 +255,21 @@ export function PresentSessions({
               );
             })}
 
-            {visibleItems.length === 0 ? (
-              <p className="opacity-50 text-sm italic">
-                Esta sessão ainda não tem itens preenchidos.
-              </p>
+            {items.length === 0 ? (
+              <PresentEmpty
+                surface={surface}
+                title={total === 0 ? "Este esboço não tem sessões" : "Sessão vazia"}
+              >
+                {total === 0
+                  ? "Volte ao esboço e escreva pelo menos uma sessão para apresentar."
+                  : nextSession
+                    ? "Nada escrito nesta sessão. Avance com → ou espaço."
+                    : "Nada escrito nesta sessão, que é a última."}
+              </PresentEmpty>
             ) : null}
           </div>
         </article>
       </main>
-
-      {/* Peek "Próximo", flutuante em landscape, barra fina em portrait/compact */}
-      {peek ? (
-        isCompact || isPortrait ? (
-          <div
-            className="px-4 py-2 flex items-center gap-3 text-xs"
-            style={{
-              background: stageDark ? "rgba(255,255,255,0.04)" : "var(--vox-surface)",
-              borderTop: stageDark
-                ? "1px solid rgba(255,255,255,0.08)"
-                : "1px solid var(--vox-whisper)",
-              opacity: 0.95,
-            }}
-          >
-            <span className="vox-eyebrow opacity-60 shrink-0">Próximo</span>
-            <span className="truncate font-semibold">{peek.title}</span>
-            {peek.firstItemType ? (
-              <span className="vox-mono opacity-60 truncate hidden sm:inline">
-                · {getBlockType(peek.firstItemType)?.label}
-                {peek.firstItemContent && stripHtml(peek.firstItemContent).trim()
-                  ? `, ${previewSnippet(peek.firstItemContent, 40)}`
-                  : ""}
-              </span>
-            ) : null}
-          </div>
-        ) : (
-          <div
-            className="absolute right-10 bottom-20 max-w-sm rounded-lg p-4"
-            style={{
-              // Fundo OPACO, usa a cor do palco para mascarar o texto da sessão
-              // atual quando ela rola até o rodapé. Sem isso, o conteúdo cruzava
-              // com o card "Próximo".
-              background: stageDark ? "var(--vox-stage-bg)" : "var(--vox-bg)",
-              border: stageDark
-                ? "1px solid rgba(255,255,255,0.18)"
-                : "1px solid var(--vox-whisper)",
-              boxShadow: "var(--vox-shadow-overlay)",
-            }}
-          >
-            <p className="vox-eyebrow opacity-60 text-xs">Próximo</p>
-            <p
-              className="mt-1 vox-h3 text-sm leading-tight"
-              style={{ color: stageDark ? "#F1EDE7" : "var(--vox-ink)" }}
-            >
-              {peek.title}
-            </p>
-            {peek.firstItemType ? (
-              <p className="vox-mono text-xs opacity-60 mt-2">
-                {getBlockType(peek.firstItemType)?.label}
-                {peek.firstItemContent && stripHtml(peek.firstItemContent).trim()
-                  ? ` · ${previewSnippet(peek.firstItemContent, 60)}`
-                  : ""}
-              </p>
-            ) : null}
-          </div>
-        )
-      ) : null}
 
       <PresentControlBar
         surface={surface}
@@ -351,6 +289,7 @@ export function PresentSessions({
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
         backHref={backHref}
+        className={`transition-opacity duration-300 ${idle ? "opacity-0 pointer-events-none focus-within:opacity-100 focus-within:pointer-events-auto" : ""}`}
       />
     </div>
   );

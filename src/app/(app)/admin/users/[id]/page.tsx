@@ -1,18 +1,12 @@
-// Página de detalhe de um usuário, exclusiva da área admin.
-// Mostra perfil + controles (plano, ativar/desativar, papel, excluir) +
-// listas de sermões e exegeses solicitadas.
+// Detalhe de um usuário (área admin): cabeçalho com nome/email/plano,
+// ações agrupadas (plano, papel, ativar/desativar, excluir), resumo numa
+// faixa e listas de esboços e exegeses.
 
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
 import { VoxIcon } from "@/components/brand/VoxIcon";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { PLAN_LABEL } from "@/components/shared/nav";
 import {
   isCurrentUserAdmin,
   getAdminUserDetail,
@@ -22,8 +16,11 @@ import {
 import { AdminUserDetailControls } from "@/components/admin/AdminUserDetailControls";
 import { AdminUserSermonsList } from "@/components/admin/AdminUserSermonsList";
 import { AdminUserExegesesList } from "@/components/admin/AdminUserExegesesList";
+import { StatusDot, adminTabs, formatDate } from "@/components/admin/admin-ui";
 
 export const metadata = { title: "Usuário · Admin" };
+
+const ROLE_LABEL: Record<string, string> = { usuario: "Usuário", admin: "Admin", super_admin: "Super admin" };
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -43,98 +40,82 @@ export default async function AdminUserDetailPage({ params }: PageProps) {
   if (!user) notFound();
 
   const totalCost = exegeses.reduce((acc, e) => acc + e.cost_usd, 0);
+  const facts: Array<{ label: string; value: React.ReactNode }> = [
+    {
+      label: "Plano",
+      value: (
+        <span style={{ color: user.plan === "concilio" ? "var(--vox-forest)" : undefined }}>
+          {PLAN_LABEL[user.plan as keyof typeof PLAN_LABEL] ?? user.plan}
+        </span>
+      ),
+    },
+    { label: "Papel", value: ROLE_LABEL[user.role] ?? user.role },
+    { label: "Esboços", value: sermons.length },
+    { label: "Exegeses", value: exegeses.length },
+    { label: "Custo IA", value: `US$ ${totalCost.toFixed(2)}` },
+    { label: "Último acesso", value: formatDate(user.last_sign_in_at) },
+  ];
 
   return (
-    <div className="space-y-8 max-w-6xl">
-      <header className="space-y-3">
-        <div className="flex items-center gap-2 text-sm">
-          <Link
-            href="/admin/users"
-            className="inline-flex items-center gap-1.5 text-vox-muted hover:underline underline-offset-4"
-          >
-            <VoxIcon name="arrow-left" size={14} />
-            Usuários
-          </Link>
-        </div>
-        <p className="vox-eyebrow">Administração</p>
-        <div className="flex items-center gap-3 flex-wrap">
-          <h1 className="vox-h1">{user.name || "Sem nome"}</h1>
-          <Badge
-            variant="outline"
-            className="text-xs font-normal"
-            style={{
-              borderColor: user.is_active
-                ? "var(--vox-forest)"
-                : "var(--vox-destructive)",
-              color: user.is_active
-                ? "var(--vox-forest)"
-                : "var(--vox-destructive)",
-            }}
-          >
-            {user.is_active ? "Ativo" : "Desativado"}
-          </Badge>
-        </div>
-        <p className="vox-mono text-sm text-vox-prose">{user.email}</p>
-        {user.denomination ? (
-          <p className="text-sm text-vox-muted">{user.denomination}</p>
-        ) : null}
-      </header>
+    <div className="max-w-6xl">
+      <Link
+        href="/admin/users"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm text-vox-muted hover:text-vox-ink"
+      >
+        <VoxIcon name="arrow-left" size={14} />
+        Usuários
+      </Link>
 
-      <section className="grid gap-5 md:grid-cols-[1fr_1.3fr_1fr]">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="vox-mono text-[10px] uppercase tracking-wider text-vox-muted">
-              Sermões
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="font-display text-3xl" style={{ fontFamily: "var(--vox-font-display)" }}>
-              {sermons.length}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="vox-mono text-[10px] uppercase tracking-wider text-vox-muted">
-              Exegeses solicitadas
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="font-display text-3xl" style={{ fontFamily: "var(--vox-font-display)" }}>
-              {exegeses.length}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="vox-mono text-[10px] uppercase tracking-wider text-vox-muted">
-              Custo IA acumulado
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="font-display text-3xl" style={{ fontFamily: "var(--vox-font-display)" }}>
-              ${totalCost.toFixed(2)}
-            </p>
-          </CardContent>
-        </Card>
+      <PageHeader
+        title={user.name || "Sem nome"}
+        description={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="vox-mono text-sm">{user.email}</span>
+            <StatusDot on={user.is_active} />
+            {user.denomination ? <span className="text-sm text-vox-muted">{user.denomination}</span> : null}
+          </span>
+        }
+        actions={<AdminUserDetailControls user={user} />}
+        tabs={adminTabs("users")}
+      />
+
+      {!user.is_active ? (
+        <p
+          className="mb-6 rounded-lg border px-4 py-3 text-sm"
+          style={{
+            borderColor: "var(--vox-destructive)",
+            background: "color-mix(in srgb, var(--vox-destructive) 6%, transparent)",
+          }}
+        >
+          Conta desativada: o usuário não consegue entrar. Reative pelo botão acima.
+        </p>
+      ) : null}
+
+      <dl
+        className="mb-10 grid grid-cols-2 overflow-hidden rounded-xl border bg-card sm:grid-cols-3 lg:grid-cols-6"
+        style={{ borderColor: "var(--vox-whisper)" }}
+      >
+        {facts.map((f) => (
+          <div key={f.label} className="border-r border-b px-5 py-4 -mr-px -mb-px" style={{ borderColor: "var(--vox-whisper)" }}>
+            <dt className="vox-mono text-[11px] uppercase tracking-wider text-vox-muted">{f.label}</dt>
+            <dd className="mt-1 text-[15px] text-vox-ink">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section className="mb-10">
+        <h2 className="vox-h3 mb-3 text-lg">
+          Esboços <span className="vox-mono ml-1 text-xs text-vox-muted">{sermons.length}</span>
+        </h2>
+        <AdminUserSermonsList sermons={sermons} />
       </section>
 
-      <AdminUserDetailControls user={user} />
-
-      <Tabs defaultValue="sermons" className="gap-6">
-        <TabsList variant="line" className="w-full justify-start gap-2 border-b">
-          <TabsTrigger value="sermons">Sermões ({sermons.length})</TabsTrigger>
-          <TabsTrigger value="exegeses">Exegeses ({exegeses.length})</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="sermons">
-          <AdminUserSermonsList sermons={sermons} />
-        </TabsContent>
-
-        <TabsContent value="exegeses">
-          <AdminUserExegesesList exegeses={exegeses} />
-        </TabsContent>
-      </Tabs>
+      <section>
+        <h2 className="vox-h3 mb-3 text-lg">
+          Exegeses solicitadas <span className="vox-mono ml-1 text-xs text-vox-muted">{exegeses.length}</span>
+        </h2>
+        <AdminUserExegesesList exegeses={exegeses} />
+      </section>
     </div>
   );
 }

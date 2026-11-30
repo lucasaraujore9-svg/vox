@@ -5,13 +5,9 @@
 
 import { useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { AdminTable, TD, TH } from "@/components/admin/admin-ui";
 import type { AIUsageReport, AIUsagePeriod } from "@/lib/admin/ai-types";
 
 const PERIOD_LABEL: Record<AIUsagePeriod, string> = {
@@ -58,12 +54,16 @@ export function AdminAIUsageTable({
     startTransition(() => router.push(`/admin/ai?${params.toString()}`));
   }
 
+  const stats = [
+    { label: "Exegeses geradas", value: String(report.total_exegeses) },
+    { label: "Tokens de entrada", value: formatTokens(report.total_tokens_in) },
+    { label: "Tokens de saída", value: formatTokens(report.total_tokens_out) },
+    { label: "Custo total", value: formatUsd(report.total_cost_usd), accent: true },
+  ];
+
   return (
-    <div className="space-y-8">
-      <div
-        className="inline-flex rounded-md border p-0.5"
-        style={{ borderColor: "var(--vox-whisper)" }}
-      >
+    <div className="space-y-10">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Período">
         {(Object.keys(PERIOD_LABEL) as AIUsagePeriod[]).map((p) => {
           const active = period === p;
           return (
@@ -72,11 +72,12 @@ export function AdminAIUsageTable({
               type="button"
               onClick={() => changePeriod(p)}
               disabled={pending}
-              className="vox-mono text-xs px-3 py-1.5 rounded-sm transition-colors"
-              style={{
-                background: active ? "var(--vox-forest)" : "transparent",
-                color: active ? "#fff" : "var(--vox-prose)",
-              }}
+              aria-pressed={active}
+              className={cn(
+                "inline-flex h-8 items-center rounded-lg border px-3 text-sm transition-colors",
+                active ? "bg-card font-medium text-vox-ink" : "text-vox-prose hover:text-vox-ink"
+              )}
+              style={{ borderColor: active ? "var(--vox-forest)" : "var(--vox-whisper)" }}
             >
               {PERIOD_LABEL[p]}
             </button>
@@ -84,161 +85,93 @@ export function AdminAIUsageTable({
         })}
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Stat label="Exegeses geradas" value={String(report.total_exegeses)} />
-        <Stat
-          label="Tokens entrada"
-          value={formatTokens(report.total_tokens_in)}
-        />
-        <Stat
-          label="Tokens saída"
-          value={formatTokens(report.total_tokens_out)}
-        />
-        <Stat
-          label="Custo total"
-          value={formatUsd(report.total_cost_usd)}
-          accent
-        />
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Por modelo</CardTitle>
-          <CardDescription>
-            Quanto cada modelo consumiu no período.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          {report.by_model.length === 0 ? (
-            <p className="text-sm text-vox-muted">Sem chamadas no período.</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr
-                  className="text-xs uppercase tracking-wider text-vox-muted"
-                  style={{ borderBottom: "1px solid var(--vox-whisper)" }}
-                >
-                  <th className="text-left py-2 font-medium">Modelo</th>
-                  <th className="text-right py-2 font-medium">Chamadas</th>
-                  <th className="text-right py-2 font-medium">Custo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.by_model.map((m) => (
-                  <tr
-                    key={m.model}
-                    style={{ borderBottom: "1px solid var(--vox-whisper)" }}
-                  >
-                    <td className="py-2 vox-mono">{m.model}</td>
-                    <td className="py-2 text-right vox-mono">{m.count}</td>
-                    <td className="py-2 text-right vox-mono">
-                      {formatUsd(m.cost_usd)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Por usuário</CardTitle>
-          <CardDescription>
-            Ranqueado por custo no período. Maior gasto no topo.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
-          {report.by_user.length === 0 ? (
-            <p className="text-sm text-vox-muted">Sem chamadas no período.</p>
-          ) : (
-            <table className="w-full text-sm min-w-[640px]">
-              <thead>
-                <tr
-                  className="text-xs uppercase tracking-wider text-vox-muted"
-                  style={{ borderBottom: "1px solid var(--vox-whisper)" }}
-                >
-                  <th className="text-left py-2 font-medium">Usuário</th>
-                  <th className="text-right py-2 font-medium">Exegeses</th>
-                  <th className="text-right py-2 font-medium">Tokens (in/out)</th>
-                  <th className="text-right py-2 font-medium">Custo</th>
-                  <th className="text-right py-2 font-medium">Último uso</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.by_user.map((u) => (
-                  <tr
-                    key={u.user_id}
-                    style={{ borderBottom: "1px solid var(--vox-whisper)" }}
-                  >
-                    <td className="py-3">
-                      <p className="font-medium">{u.name ?? "Sem nome"}</p>
-                      {u.email ? (
-                        <p className="vox-mono text-xs text-vox-muted">
-                          {u.email}
-                        </p>
-                      ) : null}
-                    </td>
-                    <td className="py-3 text-right vox-mono">
-                      {u.exegeses_count}
-                    </td>
-                    <td className="py-3 text-right vox-mono text-xs">
-                      {formatTokens(u.tokens_in)} /{" "}
-                      {formatTokens(u.tokens_out)}
-                    </td>
-                    <td
-                      className="py-3 text-right vox-mono"
-                      style={{ color: "var(--vox-forest)" }}
-                    >
-                      {formatUsd(u.cost_usd)}
-                    </td>
-                    <td className="py-3 text-right vox-mono text-xs text-vox-muted">
-                      {formatRelative(u.last_used_at)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  accent,
-}: {
-  label: string;
-  value: string;
-  accent?: boolean;
-}) {
-  return (
-    <div
-      className="rounded-xl p-5"
-      style={{
-        background: accent ? "var(--vox-forest-soft)" : "var(--vox-surface)",
-        border: accent
-          ? "1px solid var(--vox-forest-tint)"
-          : "1px solid var(--vox-whisper)",
-      }}
-    >
-      <p className="vox-mono text-[10px] uppercase tracking-wider text-vox-muted">
-        {label}
-      </p>
-      <p
-        className="mt-2 font-display text-2xl"
-        style={{
-          fontFamily: "var(--vox-font-display)",
-          color: accent ? "var(--vox-forest)" : "var(--vox-ink)",
-          letterSpacing: "-0.01em",
-        }}
+      <dl
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border lg:grid-cols-[1fr_1fr_1fr_1.4fr]"
+        style={{ borderColor: "var(--vox-whisper)", background: "var(--vox-whisper)" }}
       >
-        {value}
-      </p>
+        {stats.map((s) => (
+          <div key={s.label} className="bg-card px-5 py-4">
+            <dt className="vox-mono text-[11px] uppercase tracking-wider text-vox-muted">{s.label}</dt>
+            <dd
+              className="mt-1 text-2xl"
+              style={{
+                fontFamily: "var(--vox-font-display)",
+                color: s.accent ? "var(--vox-forest)" : "var(--vox-ink)",
+              }}
+            >
+              {s.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <section>
+        <h2 className="vox-h3 mb-3 text-lg">Por modelo</h2>
+        {report.by_model.length === 0 ? (
+          <p className="text-sm text-vox-muted">Sem chamadas no período.</p>
+        ) : (
+          <AdminTable minWidth={420}>
+            <thead>
+              <tr>
+                <th className={TH}>Modelo</th>
+                <th className={`${TH} text-right`}>Chamadas</th>
+                <th className={`${TH} text-right`}>Custo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.by_model.map((m) => (
+                <tr key={m.model}>
+                  <td className={`${TD} vox-mono`}>{m.model}</td>
+                  <td className={`${TD} vox-mono text-right`}>{m.count}</td>
+                  <td className={`${TD} vox-mono text-right`}>{formatUsd(m.cost_usd)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </AdminTable>
+        )}
+      </section>
+
+      <section>
+        <h2 className="vox-h3 text-lg">Por usuário</h2>
+        <p className="vox-body mb-3 mt-1 text-sm">Maior gasto no topo.</p>
+        {report.by_user.length === 0 ? (
+          <p className="text-sm text-vox-muted">Sem chamadas no período.</p>
+        ) : (
+          <AdminTable minWidth={640}>
+            <thead>
+              <tr>
+                <th className={TH}>Usuário</th>
+                <th className={`${TH} text-right`}>Exegeses</th>
+                <th className={`${TH} text-right`}>Tokens (entrada / saída)</th>
+                <th className={`${TH} text-right`}>Custo</th>
+                <th className={`${TH} text-right`}>Último uso</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.by_user.map((u) => (
+                <tr key={u.user_id} className="transition-colors hover:bg-accent/30">
+                  <td className={`${TD} max-w-[260px]`}>
+                    <Link href={`/admin/users/${u.user_id}`} className="group block min-w-0">
+                      <span className="block truncate font-medium text-vox-ink group-hover:underline underline-offset-4">
+                        {u.name ?? "Sem nome"}
+                      </span>
+                      {u.email ? <span className="vox-mono block truncate text-xs text-vox-muted">{u.email}</span> : null}
+                    </Link>
+                  </td>
+                  <td className={`${TD} vox-mono text-right`}>{u.exegeses_count}</td>
+                  <td className={`${TD} vox-mono text-right text-xs`}>
+                    {formatTokens(u.tokens_in)} / {formatTokens(u.tokens_out)}
+                  </td>
+                  <td className={`${TD} vox-mono text-right`} style={{ color: "var(--vox-forest)" }}>
+                    {formatUsd(u.cost_usd)}
+                  </td>
+                  <td className={`${TD} vox-mono text-right text-xs text-vox-muted`}>{formatRelative(u.last_used_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </AdminTable>
+        )}
+      </section>
     </div>
   );
 }

@@ -24,7 +24,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ContentCard } from "@/components/sermon/ContentCard";
+import { SermonList, SermonListRow } from "@/components/sermon/SermonListRow";
 import { VoxIcon } from "@/components/brand/VoxIcon";
 import {
   deleteSeriesAction,
@@ -39,7 +39,6 @@ import {
   type SeriesNode,
 } from "@/lib/series/tree";
 import type { MockSermon } from "@/lib/mocks/sermons";
-import { cn } from "@/lib/utils";
 
 interface SeriesTreeViewProps {
   series: SeriesFlat[];
@@ -233,11 +232,13 @@ export function SeriesTreeView({ series, sermons }: SeriesTreeViewProps) {
               {orphans.length} esboços
             </span>
           </header>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <SermonList>
             {orphans.map((sermon) => (
-              <ContentCard key={sermon.id} sermon={sermon} />
+              <li key={sermon.id}>
+                <SermonListRow sermon={sermon} showSeries={false} />
+              </li>
             ))}
-          </div>
+          </SermonList>
         </section>
       ) : null}
 
@@ -491,15 +492,14 @@ function SeriesBranch({
           }}
         >
           {items.length > 0 ? (
-            <div
-              className={cn(
-                "grid gap-4 pt-2",
-                items.length > 1 ? "grid-cols-1 md:grid-cols-2" : "grid-cols-1"
-              )}
-            >
-              {items.map((sermon) => (
-                <ContentCard key={sermon.id} sermon={sermon} />
-              ))}
+            <div className="pt-2">
+              <SermonList>
+                {items.map((sermon) => (
+                  <li key={sermon.id}>
+                    <SermonListRow sermon={sermon} showSeries={false} />
+                  </li>
+                ))}
+              </SermonList>
             </div>
           ) : null}
           {node.children.map((child) => (

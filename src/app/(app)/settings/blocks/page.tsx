@@ -6,7 +6,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { VoxIcon } from "@/components/brand/VoxIcon";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { Input } from "@/components/ui/input";
 import { VOX_BLOCK_TYPES, type BlockTypeId } from "@/lib/mocks/blocks";
 
@@ -32,53 +33,59 @@ export default function BlockColorsPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-8">
-      <header>
-        <p className="vox-eyebrow">
-          <Link href="/settings" className="hover:underline">Configurações</Link>{" "}
-          · Blocos
-        </p>
-        <h1 className="vox-h1 mt-3">Cores dos Blocos</h1>
-        <p className="vox-body mt-3">
-          Personalize a cor de cada tipo de bloco no editor. Os blocos invisíveis no Modo
-          Apresentação aparecem em cinza neutro.
-        </p>
-      </header>
+    <div className="max-w-4xl">
+      <Link
+        href="/settings?tab=blocos"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm text-vox-muted transition-colors hover:text-vox-ink"
+      >
+        <VoxIcon name="arrow-left" size={14} />
+        Configurações
+      </Link>
 
-      <section className="space-y-3">
+      <PageHeader
+        title="Cores dos Blocos"
+        description="Personalize a cor de cada tipo de bloco no editor. Os blocos que não aparecem no modo apresentação ficam em cinza neutro lá."
+      />
+
+      <ul
+        className="divide-y overflow-hidden rounded-xl border bg-card"
+        style={{ borderColor: "var(--vox-whisper)" }}
+      >
         {VOX_BLOCK_TYPES.map((block) => (
-          <Card key={block.id}>
-            <CardContent className="flex flex-wrap sm:flex-nowrap items-center gap-x-5 gap-y-3 py-5">
-              <div
-                className="size-10 rounded-md shrink-0 border border-border"
-                style={{ background: colors[block.id] }}
-                aria-hidden
-              />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className="font-medium">{block.label}</p>
-                  {!block.visibleInPresentation ? (
-                    <span className="text-xs text-vox-muted italic">
-                      (não aparece em apresentação)
-                    </span>
-                  ) : null}
-                </div>
-                <p className="text-xs text-vox-muted mt-1 truncate">{block.hint}</p>
-              </div>
-              <Input
-                value={colors[block.id]}
-                onChange={(e) =>
-                  setColors((prev) => ({ ...prev, [block.id]: e.target.value }))
-                }
-                aria-label={`Cor de ${block.label}`}
-                className="w-full sm:w-44 font-mono text-xs"
-              />
-            </CardContent>
-          </Card>
+          <li
+            key={block.id}
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap"
+            style={{ borderColor: "var(--vox-whisper)" }}
+          >
+            <span
+              className="size-7 shrink-0 rounded-md border border-border"
+              style={{ background: colors[block.id] }}
+              aria-hidden
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-vox-ink">
+                {block.label}
+                {!block.visibleInPresentation ? (
+                  <span className="ml-2 text-xs font-normal text-vox-muted">
+                    não aparece em apresentação
+                  </span>
+                ) : null}
+              </p>
+              <p className="mt-0.5 truncate text-xs text-vox-muted">{block.hint}</p>
+            </div>
+            <Input
+              value={colors[block.id]}
+              onChange={(e) =>
+                setColors((prev) => ({ ...prev, [block.id]: e.target.value }))
+              }
+              aria-label={`Cor de ${block.label}`}
+              className="w-full font-mono text-xs sm:w-44"
+            />
+          </li>
         ))}
-      </section>
+      </ul>
 
-      <footer className="flex flex-wrap-reverse items-center justify-between gap-3">
+      <footer className="mt-6 flex flex-wrap-reverse items-center justify-between gap-3">
         <Button variant="ghost" onClick={reset} disabled={!dirty}>
           Restaurar padrão
         </Button>

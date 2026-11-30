@@ -2,7 +2,7 @@
 
 // Aba "Meu plano" de /settings.
 // Substitui a antiga aba "IA". Concentra:
-//  - Plano atual (Manuscrito × Concílio) com troca
+//  - Planos (Manuscrito × Concílio), o atual destacado na própria lista
 //  - Sub-controle do assistente (toggle ai_enabled, só visível no Concílio)
 //  - Próxima cobrança (placeholder até billing integrar)
 //  - Histórico de faturas (placeholder até billing integrar)
@@ -82,60 +82,10 @@ export function SettingsPlanForm({
 
   return (
     <div className="space-y-5">
-      {/* Plano atual em destaque */}
-      <Card
-        style={{
-          background: "var(--vox-forest-soft)",
-          borderColor: "var(--vox-forest)",
-        }}
-      >
-        <CardHeader>
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div>
-              <p
-                className="vox-eyebrow"
-                style={{ color: "var(--vox-forest)" }}
-              >
-                Plano atual
-              </p>
-              <CardTitle
-                className="mt-2 text-2xl"
-                style={{ color: "var(--vox-forest)" }}
-              >
-                {plan === "concilio" ? "Concílio" : "Manuscrito"}
-              </CardTitle>
-              <CardDescription className="mt-2">
-                {plan === "concilio"
-                  ? "Editor completo + assistente de exegese assistida por IA"
-                  : "Editor completo. Sem assistente de IA."}
-              </CardDescription>
-            </div>
-            <div className="text-right">
-              <p
-                className="vox-mono text-[10px] uppercase tracking-wider"
-                style={{ color: "var(--vox-forest)" }}
-              >
-                Mensal
-              </p>
-              <p
-                className="mt-1 font-display text-xl"
-                style={{
-                  fontFamily: "var(--vox-font-display)",
-                  color: "var(--vox-forest)",
-                  letterSpacing: "-0.01em",
-                }}
-              >
-                {PLAN_PRICE_BRL[plan]}
-              </p>
-            </div>
-          </div>
-        </CardHeader>
-      </Card>
-
-      {/* Trocar de plano */}
+      {/* Planos: o atual fica destacado na lista */}
       <Card>
         <CardHeader>
-          <CardTitle>Trocar de plano</CardTitle>
+          <CardTitle>Planos</CardTitle>
           <CardDescription>
             Mude a qualquer momento. A cobrança é proporcional ao tempo
             restante do ciclo.
@@ -145,7 +95,7 @@ export function SettingsPlanForm({
           <PlanCard
             title="Manuscrito"
             tagline="Sem IA"
-            price="R$ 19,90/mês"
+            price={PLAN_PRICE_BRL.manuscrito}
             description="Editor completo, seis estruturas, bíblia integrada e três modos de apresentação. Foco no essencial, sem IA."
             active={plan === "manuscrito"}
             disabled={pending}
@@ -154,7 +104,7 @@ export function SettingsPlanForm({
           <PlanCard
             title="Concílio"
             tagline="Com exegese assistida"
-            price="R$ 39,90/mês"
+            price={PLAN_PRICE_BRL.concilio}
             description="Tudo do Manuscrito + exegese em cinco frentes na lateral do editor. 30 exegeses novas por mês, cache da comunidade ilimitado."
             active={plan === "concilio"}
             disabled={pending}

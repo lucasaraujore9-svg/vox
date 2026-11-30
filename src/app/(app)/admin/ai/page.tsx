@@ -1,32 +1,27 @@
-// Painel super admin de IA: configuração global + relatório de uso por usuário.
+// Painel admin de IA: configuração global (modelo ativo, preços, limite)
+// e relatório de uso por usuário. Seções na coluna à esquerda (?tab=).
 
 import { redirect } from "next/navigation";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import Link from "next/link";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { AdminAISettingsForm } from "@/components/admin/AdminAISettingsForm";
 import { AdminAIUsageTable } from "@/components/admin/AdminAIUsageTable";
+import { AdminEmpty, adminTabs } from "@/components/admin/admin-ui";
 import { isCurrentUserAdmin } from "@/lib/admin/queries";
-import {
-  getAISettingsForAdmin,
-  listAIUsage,
-} from "@/lib/admin/ai-queries";
+import { getAISettingsForAdmin, listAIUsage } from "@/lib/admin/ai-queries";
 import type { AIUsagePeriod } from "@/lib/admin/ai-types";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "IA · Admin" };
 
 interface PageProps {
   searchParams: Promise<{ period?: AIUsagePeriod; tab?: string }>;
 }
+
+const SECTIONS = [
+  { id: "settings", label: "Configuração", hint: "Modelo, preços e limite" },
+  { id: "usage", label: "Uso e custos", hint: "Gasto por modelo e usuário" },
+] as const;
 
 export default async function AdminAIPage({ searchParams }: PageProps) {
   const isAdmin = await isCurrentUserAdmin();
@@ -36,60 +31,58 @@ export default async function AdminAIPage({ searchParams }: PageProps) {
   const period: AIUsagePeriod = params.period ?? "30d";
   const tab = params.tab === "usage" ? "usage" : "settings";
 
+  // Só carrega o que a seção aberta mostra.
   const [settings, usage] = await Promise.all([
-    getAISettingsForAdmin(),
-    listAIUsage(period),
+    tab === "settings" ? getAISettingsForAdmin() : null,
+    tab === "usage" ? listAIUsage(period) : null,
   ]);
 
   return (
-    <div className="space-y-8 max-w-5xl">
-      <header>
-        <p className="vox-eyebrow">Administração</p>
-        <h1 className="vox-h1 mt-3">IA</h1>
-        <p className="vox-body mt-3 max-w-xl">
-          Escolha o modelo, ajuste preços e acompanhe o gasto por usuário. As
-          mudanças valem para todas as chamadas de IA do sistema (exegese,
-          sugestões no editor).
-        </p>
-      </header>
+    <div className="max-w-6xl">
+      <PageHeader
+        title="Administração"
+        description="Modelo, preços e gasto da IA. Mudanças valem para todas as chamadas do sistema (exegese e sugestões no editor)."
+        tabs={adminTabs("ai")}
+      />
 
-      <Tabs defaultValue={tab} className="gap-8">
-        <TabsList variant="line" className="w-full justify-start gap-2 border-b">
-          <TabsTrigger value="settings">Configuração</TabsTrigger>
-          <TabsTrigger value="usage">Uso e custos</TabsTrigger>
-        </TabsList>
+      <div className="grid gap-8 lg:grid-cols-[200px_1fr]">
+        <nav aria-label="Seções da IA" className="flex gap-1 overflow-x-auto lg:flex-col">
+          {SECTIONS.map((s) => {
+            const active = tab === s.id;
+            return (
+              <Link
+                key={s.id}
+                href={`/admin/ai?tab=${s.id}`}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "shrink-0 rounded-lg px-3 py-2 transition-colors",
+                  active ? "bg-card text-vox-ink" : "text-vox-prose hover:bg-accent/40 hover:text-vox-ink"
+                )}
+                style={active ? { boxShadow: "inset 2px 0 0 var(--vox-forest)" } : undefined}
+              >
+                <span className={cn("block text-sm", active && "font-medium")}>{s.label}</span>
+                <span className="hidden text-xs text-vox-muted lg:block">{s.hint}</span>
+              </Link>
+            );
+          })}
+        </nav>
 
-        <TabsContent value="settings" className="space-y-5">
-          {settings ? (
-            <AdminAISettingsForm initial={settings} />
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>Configuração indisponível</CardTitle>
-                <CardDescription>
-                  A tabela de configuração ainda não foi criada. Aplique a
-                  migration 024.
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          )}
-        </TabsContent>
-
-        <TabsContent value="usage" className="space-y-5">
-          {usage ? (
+        <div className="min-w-0">
+          {tab === "settings" ? (
+            settings ? (
+              <AdminAISettingsForm initial={settings} />
+            ) : (
+              <AdminEmpty title="Configuração indisponível">
+                A tabela de configuração ainda não existe. Aplique a migration 024.
+              </AdminEmpty>
+            )
+          ) : usage ? (
             <AdminAIUsageTable report={usage} period={period} />
           ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>Sem dados</CardTitle>
-                <CardDescription>
-                  Nenhum uso registrado ainda.
-                </CardDescription>
-              </CardHeader>
-            </Card>
+            <AdminEmpty title="Sem dados">Nenhum uso de IA registrado ainda.</AdminEmpty>
           )}
-        </TabsContent>
-      </Tabs>
+        </div>
+      </div>
     </div>
   );
 }

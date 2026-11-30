@@ -7,8 +7,6 @@
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import type { ContentType } from "@/types/database";
 import { cn } from "@/lib/utils";
 
@@ -69,155 +67,170 @@ export function LinkPicker({ contentType, value, onChange }: LinkPickerProps) {
     onChange({ ...value, ...s });
   }
 
+  const modes: ReadonlyArray<readonly [Mode, string]> = [
+    ["none", "Sem vínculo"],
+    ["existing", contentType === "aula" ? "Série ou curso existente" : "Série existente"],
+    ["new", "Série nova"],
+  ];
+
+  function pickMode(next: Mode) {
+    setMode(next);
+    if (next === "none") onChange({ seriesId: null, courseId: null });
+    if (next === "new") onChange({ seriesId: null, courseId: null, newSeriesTitle: "" });
+  }
+
   return (
-    <div className="space-y-7 max-w-2xl">
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant={mode === "none" ? "default" : "outline"}
-          onClick={() => {
-            setMode("none");
-            onChange({ seriesId: null, courseId: null });
-          }}
-        >
-          Sem vínculo
-        </Button>
-        <Button
-          type="button"
-          variant={mode === "existing" ? "default" : "outline"}
-          onClick={() => setMode("existing")}
-        >
-          Vincular a {contentType === "aula" ? "série ou curso" : "série"} existente
-        </Button>
-        <Button
-          type="button"
-          variant={mode === "new" ? "default" : "outline"}
-          onClick={() => {
-            setMode("new");
-            onChange({ seriesId: null, courseId: null, newSeriesTitle: "" });
-          }}
-        >
-          Criar série nova
-        </Button>
+    <div className="max-w-2xl space-y-6">
+      {/* Controle segmentado: uma escolha, três caminhos. */}
+      <div
+        role="radiogroup"
+        aria-label="Vínculo"
+        className="grid grid-cols-3 rounded-lg border p-1"
+        style={{ borderColor: "var(--vox-whisper)", background: "var(--vox-surface-deep)" }}
+      >
+        {modes.map(([id, label]) => {
+          const active = mode === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => pickMode(id)}
+              className={cn(
+                "rounded-md px-2 py-2 text-center text-sm leading-tight transition-colors",
+                active ? "bg-card font-medium text-vox-ink" : "text-vox-prose hover:text-vox-ink"
+              )}
+              style={active ? { boxShadow: "var(--vox-shadow-card)" } : undefined}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       {mode === "none" ? (
         <p className="vox-body text-sm">
-          Esboço independente. Você pode vincular depois pelo editor.
+          Esboço independente. Você pode vincular a uma série depois, pelo editor.
         </p>
       ) : null}
 
       {mode === "existing" ? (
         <div className="space-y-6">
           {series.length === 0 && courses.length === 0 ? (
-            <p className="vox-body text-sm text-vox-muted">
-              Você ainda não tem séries ou cursos. Use{" "}
-              <em>Criar série nova</em> ao lado pra começar.
-            </p>
+            <div
+              className="rounded-xl border border-dashed px-5 py-6"
+              style={{ borderColor: "var(--vox-whisper-strong)" }}
+            >
+              <p className="vox-h3 text-base">Nenhuma série ainda</p>
+              <p className="vox-body mt-1 text-sm">
+                Escolha <em>Série nova</em> acima para criar a primeira junto com este esboço.
+              </p>
+            </div>
           ) : null}
           {series.length > 0 ? (
-            <section>
-              <p className="vox-eyebrow mb-3">Séries</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {series.map((s) => {
-                  const selected = value.seriesId === s.id;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() =>
-                        set({
-                          seriesId: selected ? null : s.id,
-                          courseId: null,
-                        })
-                      }
-                      className={cn(
-                        "text-left rounded-xl p-4 transition-all",
-                        "bg-card border"
-                      )}
-                      style={{
-                        borderColor: selected ? "var(--vox-forest)" : "var(--vox-whisper)",
-                        borderWidth: selected ? "1.5px" : "1px",
-                        boxShadow: selected
-                          ? "var(--vox-shadow-card-hover)"
-                          : "var(--vox-shadow-card)",
-                      }}
-                    >
-                      <p className="font-medium text-sm">{s.title}</p>
-                      <p className="vox-mono text-xs text-vox-muted mt-1">
-                        {s.sermon_count} conteúdos
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+            <OptionList
+              label="Séries"
+              items={series.map((s) => ({
+                id: s.id,
+                title: s.title,
+                meta: `${s.sermon_count} ${s.sermon_count === 1 ? "esboço" : "esboços"}`,
+              }))}
+              selectedId={value.seriesId}
+              onPick={(id) => set({ seriesId: id, courseId: null })}
+            />
           ) : null}
 
           {contentType === "aula" && courses.length > 0 ? (
-            <section>
-              <p className="vox-eyebrow mb-3">Cursos</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {courses.map((c) => {
-                  const selected = value.courseId === c.id;
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() =>
-                        set({
-                          courseId: selected ? null : c.id,
-                          seriesId: null,
-                        })
-                      }
-                      className={cn(
-                        "text-left rounded-xl p-4 transition-all",
-                        "bg-card border"
-                      )}
-                      style={{
-                        borderColor: selected ? "var(--vox-forest)" : "var(--vox-whisper)",
-                        borderWidth: selected ? "1.5px" : "1px",
-                        boxShadow: selected
-                          ? "var(--vox-shadow-card-hover)"
-                          : "var(--vox-shadow-card)",
-                      }}
-                    >
-                      <p className="font-medium text-sm">{c.title}</p>
-                      <p className="vox-mono text-xs text-vox-muted mt-1">
-                        {c.lessons} aulas
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-              <p className="text-xs text-vox-muted mt-3">
+            <div>
+              <OptionList
+                label="Cursos"
+                items={courses.map((c) => ({
+                  id: c.id,
+                  title: c.title,
+                  meta: `${c.lessons} ${c.lessons === 1 ? "aula" : "aulas"}`,
+                }))}
+                selectedId={value.courseId}
+                onPick={(id) => set({ courseId: id, seriesId: null })}
+              />
+              <p className="mt-3 text-xs text-vox-muted">
                 Vincular a um curso adiciona esta aula ao currículo (entra como próxima aula da lista).
               </p>
-            </section>
+            </div>
           ) : null}
         </div>
       ) : null}
 
       {mode === "new" ? (
-        <Card>
-          <CardContent className="pt-6 space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="new-series">Nome da nova série</Label>
-              <Input
-                id="new-series"
-                value={value.newSeriesTitle ?? ""}
-                onChange={(e) => set({ newSeriesTitle: e.target.value })}
-                placeholder="Ex: Romanos, A Justificação pela Fé"
-                autoFocus
-              />
-            </div>
-            <p className="text-xs text-vox-muted">
-              A série será criada ao salvar o esboço. Você poderá vincular outros sermões a
-              ela depois.
-            </p>
-          </CardContent>
-        </Card>
+        <div className="space-y-2">
+          <Label htmlFor="new-series">Nome da nova série</Label>
+          <Input
+            id="new-series"
+            value={value.newSeriesTitle ?? ""}
+            onChange={(e) => set({ newSeriesTitle: e.target.value })}
+            placeholder="Ex: Romanos, a justificação pela fé"
+            autoFocus
+          />
+          <p className="text-xs text-vox-muted">
+            A série é criada junto com o esboço. Depois você pode vincular outros esboços a ela.
+          </p>
+        </div>
       ) : null}
     </div>
+  );
+}
+
+/** Lista densa de opções (série/curso). Clicar de novo na escolhida desmarca. */
+function OptionList({
+  label,
+  items,
+  selectedId,
+  onPick,
+}: {
+  label: string;
+  items: { id: string; title: string; meta: string }[];
+  selectedId: string | null;
+  onPick: (id: string | null) => void;
+}) {
+  return (
+    <section>
+      <p className="mb-2 text-xs font-medium text-vox-muted">{label}</p>
+      <ul
+        className="divide-y overflow-hidden rounded-xl border bg-card"
+        style={{ borderColor: "var(--vox-whisper)", boxShadow: "var(--vox-shadow-card)" }}
+      >
+        {items.map((item) => {
+          const selected = selectedId === item.id;
+          return (
+            <li key={item.id} style={{ borderColor: "var(--vox-whisper)" }}>
+              <button
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onPick(selected ? null : item.id)}
+                className={cn(
+                  "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors",
+                  selected ? "bg-[var(--vox-forest-soft)]" : "hover:bg-accent/40"
+                )}
+              >
+                <span
+                  aria-hidden
+                  className="inline-flex size-4 shrink-0 items-center justify-center rounded-full border"
+                  style={{
+                    borderColor: selected ? "var(--vox-forest)" : "var(--vox-whisper-strong)",
+                    background: selected ? "var(--vox-forest)" : "transparent",
+                  }}
+                >
+                  {selected ? <span className="size-1.5 rounded-full bg-white" /> : null}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-vox-ink">
+                  {item.title}
+                </span>
+                <span className="vox-mono shrink-0 text-[11px] text-vox-muted">{item.meta}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

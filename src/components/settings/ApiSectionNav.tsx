@@ -1,11 +1,11 @@
 "use client";
 
-// Navegação entre as três telas da API. Links de verdade (não tabs de estado):
-// cada uma tem URL própria, para o usuário mandar a rota para outra pessoa.
+// Cabeçalho das três telas da API, com as abas Chaves · Rotas · Guia.
+// Links de verdade (não tabs de estado): cada uma tem URL própria, para o
+// usuário mandar a rota para outra pessoa. Client só pelo usePathname.
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 const SECTIONS = [
   { href: "/settings/api", label: "Chaves" },
@@ -13,29 +13,20 @@ const SECTIONS = [
   { href: "/settings/api/guia", label: "Guia" },
 ];
 
-export function ApiSectionNav() {
+export function ApiSectionNav({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
   const pathname = usePathname();
 
   return (
-    <nav className="flex gap-1 border-b border-border">
-      {SECTIONS.map((section) => {
-        const active = pathname === section.href;
-        return (
-          <Link
-            key={section.href}
-            href={section.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors",
-              active
-                ? "border-vox-forest text-vox-forest"
-                : "border-transparent text-vox-prose hover:text-vox-ink"
-            )}
-          >
-            {section.label}
-          </Link>
-        );
-      })}
-    </nav>
+    <PageHeader
+      title={title}
+      description={description}
+      tabs={SECTIONS.map((s) => ({ ...s, active: pathname === s.href }))}
+    />
   );
 }

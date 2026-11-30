@@ -1,168 +1,107 @@
 "use client";
 
-// Card de controles do usuário na página /admin/users/[id]:
-//  - Plano (manuscrito × concílio)
-//  - Status (ativo × desativado)
-//  - Papel (usuario, admin, super_admin)
+// Ações da conta no cabeçalho de /admin/users/[id], agrupadas num menu:
+// plano, papel, ativar/desativar e excluir.
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import {
   updateUserPlanAction,
   updateUserRoleAction,
   setUserActiveAction,
+  deleteUserAction,
 } from "@/lib/admin/users";
 import type { AdminUser } from "@/lib/admin/queries";
 import type { UserRole } from "@/types/database";
 
+type Plan = "manuscrito" | "concilio";
+
 export function AdminUserDetailControls({ user }: { user: AdminUser }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const name = user.name || user.email;
 
-  function changePlan(plan: "manuscrito" | "concilio") {
-    if (plan === user.plan) return;
+  function run(action: () => Promise<{ ok: boolean; error?: string }>, success: string, after?: () => void) {
     startTransition(async () => {
-      const result = await updateUserPlanAction(user.id, plan);
+      const result = await action();
       if (result.ok) {
-        toast.success("Plano atualizado");
-        router.refresh();
+        toast.success(success);
+        if (after) after();
+        else router.refresh();
       } else {
         toast.error(result.error ?? "Erro ao atualizar");
       }
     });
+  }
+
+  function changePlan(plan: Plan) {
+    if (plan === user.plan) return;
+    run(() => updateUserPlanAction(user.id, plan), "Plano atualizado");
   }
 
   function changeRole(role: UserRole) {
     if (role === user.role) return;
-    startTransition(async () => {
-      const result = await updateUserRoleAction(user.id, role);
-      if (result.ok) {
-        toast.success("Papel atualizado");
-        router.refresh();
-      } else {
-        toast.error(result.error ?? "Erro ao atualizar");
-      }
-    });
+    run(() => updateUserRoleAction(user.id, role), "Papel atualizado");
   }
 
-  function toggleActive(nextActive: boolean) {
-    if (!nextActive) {
-      if (!confirm(`Desativar "${user.name}"?\nO usuário será deslogado e não poderá entrar até ser reativado.`)) {
-        return;
-      }
-    }
-    startTransition(async () => {
-      const result = await setUserActiveAction(user.id, nextActive);
-      if (result.ok) {
-        toast.success(nextActive ? "Usuário ativado" : "Usuário desativado");
-        router.refresh();
-      } else {
-        toast.error(result.error ?? "Erro");
-      }
-    });
+  function toggleActive() {
+    const next = !user.is_active;
+    if (!next && !confirm(`Desativar "${name}"?\nO usuário será deslogado e não poderá entrar até ser reativado.`)) return;
+    run(() => setUserActiveAction(user.id, next), next ? "Usuário ativado" : "Usuário desativado");
+  }
+
+  function remove() {
+    if (!confirm(`Excluir definitivamente "${name}"?\nIsso remove a conta e todos os dados associados.`)) return;
+    run(() => deleteUserAction(user.id), "Usuário excluído", () => router.push("/admin/users"));
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Controle</CardTitle>
-        <CardDescription>
-          Mudanças entram em vigor imediatamente. Desativar força logout em
-          todas as sessões abertas.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="grid gap-5 md:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="ctl-plan">Plano</Label>
-            <Select
-              value={user.plan}
-              onValueChange={(v) => changePlan(v as "manuscrito" | "concilio")}
-              disabled={pending}
-            >
-              <SelectTrigger id="ctl-plan">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="manuscrito">Manuscrito (sem IA)</SelectItem>
-                <SelectItem value="concilio">Concílio (com IA)</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-vox-muted">
-              Voltar pra Manuscrito desliga a IA automaticamente.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="ctl-role">Papel</Label>
-            <Select
-              value={user.role}
-              onValueChange={(v) => changeRole(v as UserRole)}
-              disabled={pending}
-            >
-              <SelectTrigger id="ctl-role">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="usuario">Usuário</SelectItem>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="super_admin">Super admin</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-vox-muted">
-              Apenas super_admin promove pra admin/super_admin.
-            </p>
-          </div>
-        </div>
-
-        <div
-          className="rounded-lg p-4 flex items-start justify-between gap-6"
-          style={{
-            background: user.is_active
-              ? "var(--vox-surface)"
-              : "color-mix(in srgb, var(--vox-destructive) 8%, transparent)",
-            border: `1px solid ${
-              user.is_active
-                ? "var(--vox-whisper)"
-                : "var(--vox-destructive)"
-            }`,
-          }}
-        >
-          <div className="flex-1">
-            <Label htmlFor="ctl-active" className="font-medium cursor-pointer">
-              {user.is_active ? "Conta ativa" : "Conta desativada"}
-            </Label>
-            <p className="text-sm text-vox-prose mt-1">
-              {user.is_active
-                ? "Usuário pode entrar normalmente."
-                : "Usuário não consegue logar. Ao tentar, recebe aviso de que está desativado."}
-            </p>
-          </div>
-          <Switch
-            id="ctl-active"
-            checked={user.is_active}
-            onCheckedChange={toggleActive}
-            disabled={pending}
-          />
-        </div>
-      </CardContent>
-    </Card>
+    <>
+      <Button variant="outline" onClick={toggleActive} disabled={pending}>
+        {user.is_active ? "Desativar" : "Reativar conta"}
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" disabled={pending}>
+            Gerenciar
+            <VoxIcon name="chevron-down" className="size-3.5" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-60">
+          <DropdownMenuLabel className="vox-mono text-xs text-vox-muted">Plano</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={user.plan} onValueChange={(v) => changePlan(v as Plan)}>
+            <DropdownMenuRadioItem value="manuscrito">Manuscrito (sem IA)</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="concilio">Concílio (com IA)</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="vox-mono text-xs text-vox-muted">Papel</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={user.role} onValueChange={(v) => changeRole(v as UserRole)}>
+            <DropdownMenuRadioItem value="usuario">Usuário</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="admin">Admin</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="super_admin">Super admin</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          <p className="px-2 pb-1.5 text-[11px] text-vox-muted">
+            Só super admin promove a admin. Voltar para Manuscrito desliga a IA.
+          </p>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={remove} className="text-vox-destructive focus:text-vox-destructive">
+            Excluir usuário
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
   );
 }

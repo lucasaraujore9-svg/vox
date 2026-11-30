@@ -351,7 +351,7 @@ function SessionItemRow({
   const placeholderText = minimal ? "Comece a escrever…" : (hint ?? blockType.hint);
 
   return (
-    <article className="relative group">
+    <article className="relative group/item">
       {!minimal ? (
         <header className="flex items-center justify-between gap-3 mb-1.5">
           <div className="flex items-center gap-2 min-w-0">
@@ -377,7 +377,7 @@ function SessionItemRow({
                 {/* Chevron, só aparece no hover do item; reduz ruído visual. */}
                 <VoxIcon
                   name="chevron-down"
-                  className="size-3 text-vox-muted opacity-60 md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                  className="size-3 text-vox-muted opacity-60 md:opacity-0 md:group-hover/item:opacity-100 transition-opacity"
                 />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
@@ -430,7 +430,9 @@ function SessionItemRow({
             ) : null}
           </div>
 
-          <div className="flex items-center gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+          {/* Mover/remover item: no toque aparecem quando o item está em foco
+             (sempre visíveis poluíam e empurravam o rótulo); com mouse, no hover. */}
+          <div className="hidden group-focus-within/item:flex md:flex items-center gap-0.5 md:opacity-0 md:group-hover/item:opacity-100 md:group-focus-within/item:opacity-100 transition-opacity">
             {onMove ? (
               <>
                 <button

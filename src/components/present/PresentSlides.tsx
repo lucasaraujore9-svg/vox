@@ -8,10 +8,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  VOX_BLOCK_TYPES,
   getBlockType,
   blockColor,
   sessionRoleColor,
+  type BlockTypeId,
 } from "@/lib/mocks/blocks";
+
+/** O que a projeção nunca mostra: marcado "só você" no comentário. */
+const VISIBLE_TYPES = new Set<BlockTypeId>(
+  VOX_BLOCK_TYPES.filter((b) => b.visibleInPresentation).map((b) => b.id)
+);
 import type { SermonContent } from "@/lib/sermons/sessions";
 import {
   openChannel,
@@ -19,7 +26,10 @@ import {
   postMessage,
   type PresenterMessage,
 } from "@/lib/presenter/channel";
+import Link from "next/link";
+import { VoxIcon } from "@/components/brand/VoxIcon";
 import { ItemContent } from "@/components/present/ItemContent";
+import { PresentEmpty } from "@/components/present/PresentEmpty";
 import { stripHtml, previewSnippet } from "@/lib/editor/html";
 import {
   surfaceFor,
@@ -80,7 +90,10 @@ export function PresentSlides({
   const current = slides[index];
   const next = slides[index + 1];
 
-  const goNext = useCallback(() => setIndex((i) => Math.min(i + 1, total - 1)), [total]);
+  const goNext = useCallback(
+    () => setIndex((i) => Math.max(0, Math.min(i + 1, total - 1))),
+    [total]
+  );
   const goPrev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
 
   const sizeIdx = NOTE_ORDER.indexOf(noteSize);
@@ -150,95 +163,122 @@ export function PresentSlides({
         className="shrink-0 px-4 sm:px-8 py-3 flex items-center justify-between gap-4"
         style={{ borderBottom: `1px solid ${surface.border}` }}
       >
-        <p className="vox-mono text-xs truncate min-w-0" style={{ color: surface.soft }}>
+        <p className="vox-h3 truncate min-w-0" style={{ color: surface.ink }}>
           {title}
         </p>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
           <ProjectionStatus connected={audienceConnected} surface={surface} />
           <Button
             onClick={openProjection}
-            size="sm"
+            disabled={total === 0}
             variant={audienceConnected ? "outline" : "default"}
           >
-            {audienceConnected ? "Focar projeção" : "Abrir projeção"}
+            <VoxIcon name="present" />
+            {audienceConnected ? "Mostrar projeção" : "Abrir projeção"}
           </Button>
         </div>
       </header>
 
-      <main
-        className={
-          showComment
-            ? "flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-6 p-4 sm:p-6 min-h-0"
-            : "flex-1 flex p-4 sm:p-6 min-h-0"
-        }
-      >
-        {/* Slide grande à esquerda. Fundo neutro atrás da imagem: o slide traz
-            o próprio fundo e não deve brigar com o da tela. */}
-        <section
-          className="flex-1 rounded-xl flex items-center justify-center overflow-hidden min-h-0"
-          style={{
-            border: `1px solid ${surface.border}`,
-            background: current?.image_url
-              ? `${surface.slideBg} url(${current.image_url}) center / contain no-repeat`
-              : surface.slideBg,
-          }}
+      {total === 0 ? (
+        <main className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-10 py-10">
+          <PresentEmpty surface={surface} title="Nenhum slide ainda" className="max-w-2xl">
+            Envie o PDF da apresentação no esboço e volte aqui para apresentar.{" "}
+            <Link href={backHref} className="underline underline-offset-4" style={{ color: surface.ink }}>
+              Voltar ao esboço
+            </Link>
+          </PresentEmpty>
+        </main>
+      ) : (
+        <main
+          className={
+            showComment
+              ? "flex-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-6 p-4 sm:p-6 min-h-0"
+              : "flex-1 flex p-4 sm:p-6 min-h-0"
+          }
         >
-          {!current?.image_url ? (
-            <p
-              className="text-7xl"
-              style={{
-                fontFamily: "var(--vox-font-display)",
-                color: surface.muted,
-                opacity: 0.5,
-              }}
-            >
-              {String(current?.order ?? 1).padStart(2, "0")}
-            </p>
-          ) : null}
-        </section>
-
-        {/* Painel direito: cabeçalho fixo, comentário rolando, próximo slide ancorado.
-            O "próximo" não pode sumir com o scroll: é o que evita ser pego de surpresa. */}
-        {showComment ? (
-          <aside
-            className="rounded-xl flex flex-col min-h-0 overflow-hidden"
-            style={{
-              background: surface.panel,
-              border: `1px solid ${surface.border}`,
-            }}
-          >
-            <div
-              className="shrink-0 px-5 py-3"
-              style={{ borderBottom: `1px solid ${surface.border}` }}
-            >
-              <p className="vox-eyebrow" style={{ color: surface.muted }}>
-                Comentário do slide
+          {/* Slide grande à esquerda. Fundo neutro atrás da imagem: o slide traz
+              o próprio fundo e não deve brigar com o da tela. */}
+          <div className="flex-1 flex flex-col gap-3 min-h-0 min-w-0">
+            <div className="flex items-center gap-2 shrink-0">
+              <span
+                aria-hidden
+                className="inline-block size-2.5 rounded-full animate-pulse"
+                style={{ background: surface.isDark ? "#F87171" : "var(--vox-destructive)" }}
+              />
+              <p className="vox-mono text-sm font-semibold" style={{ color: surface.isDark ? "#F87171" : "var(--vox-destructive)" }}>
+                No ar
+              </p>
+              <p className="vox-mono text-sm" style={{ color: surface.muted }}>
+                · slide {index + 1} de {total}
               </p>
             </div>
-
-            <div className="flex-1 overflow-y-auto min-h-0 px-5 py-5">
-              <SlideCommentRender
-                slide={current}
-                size={noteSize}
-                surface={surface}
-              />
-            </div>
-
-            <div
-              className="shrink-0 px-5 py-4"
-              style={{ borderTop: `1px solid ${surface.border}` }}
+            <section
+              className="flex-1 rounded-xl flex items-center justify-center overflow-hidden min-h-0"
+              style={{
+                border: `1px solid ${surface.border}`,
+                background: current?.image_url
+                  ? `${surface.slideBg} url(${current.image_url}) center / contain no-repeat`
+                  : surface.slideBg,
+              }}
             >
-              {next ? (
-                <NextSlideBlock slide={next} surface={surface} />
-              ) : (
-                <p className="vox-eyebrow text-xs" style={{ color: surface.muted }}>
-                  Último slide
+              {!current?.image_url ? (
+                <p
+                  className="text-7xl"
+                  style={{
+                    fontFamily: "var(--vox-font-display)",
+                    color: surface.muted,
+                    opacity: 0.5,
+                  }}
+                >
+                  {String(current?.order ?? 1).padStart(2, "0")}
                 </p>
-              )}
-            </div>
-          </aside>
-        ) : null}
-      </main>
+              ) : null}
+            </section>
+          </div>
+
+          {/* Painel direito: cabeçalho fixo, comentário rolando, próximo slide ancorado.
+              O "próximo" não pode sumir com o scroll: é o que evita ser pego de surpresa. */}
+          {showComment ? (
+            <aside
+              className="rounded-xl flex flex-col min-h-0 overflow-hidden"
+              style={{
+                background: surface.panel,
+                border: `1px solid ${surface.border}`,
+              }}
+            >
+              <div
+                className="shrink-0 px-5 py-3"
+                style={{ borderBottom: `1px solid ${surface.border}` }}
+              >
+                <p className="vox-eyebrow" style={{ color: surface.muted }}>
+                  Comentário do slide
+                </p>
+              </div>
+
+              <div className="flex-1 overflow-y-auto min-h-0 px-5 py-5">
+                <SlideCommentRender
+                  slide={current}
+                  size={noteSize}
+                  surface={surface}
+                />
+              </div>
+
+              <div
+                className="shrink-0 px-5 py-4"
+                style={{ borderTop: `1px solid ${surface.border}` }}
+              >
+                {next ? (
+                  <NextSlideBlock slide={next} surface={surface} />
+                ) : (
+                  <p className="vox-eyebrow text-xs" style={{ color: surface.muted }}>
+                    Último slide
+                  </p>
+                )}
+              </div>
+            </aside>
+          ) : null}
+        </main>
+      )}
 
       <PresentControlBar
         surface={surface}
@@ -248,7 +288,7 @@ export function PresentSlides({
         onPrev={goPrev}
         onNext={goNext}
         font={
-          showComment
+          showComment && total > 0
             ? {
               onSmaller: noteSmaller,
               onLarger: noteLarger,
@@ -261,13 +301,15 @@ export function PresentSlides({
         onToggleFullscreen={toggleFullscreen}
         backHref={backHref}
       >
-        <button
-          type="button"
-          onClick={() => setShowComment((s) => !s)}
-          className={`h-8 px-2 mr-1 rounded-md text-sm transition-colors ${surface.isDark ? "hover:bg-white/10" : "hover:bg-[rgba(22,101,52,0.08)]"}`}
-        >
-          {showComment ? "Esconder comentário" : "Mostrar comentário"}
-        </button>
+        {total > 0 ? (
+          <button
+            type="button"
+            onClick={() => setShowComment((s) => !s)}
+            className={`hidden sm:inline-flex items-center h-8 px-2 mr-1 rounded-md text-sm transition-colors ${surface.isDark ? "hover:bg-white/10" : "hover:bg-[rgba(22,101,52,0.08)]"}`}
+          >
+            {showComment ? "Esconder comentário" : "Mostrar comentário"}
+          </button>
+        ) : null}
       </PresentControlBar>
     </div>
   );
@@ -344,6 +386,11 @@ function SlideCommentRender({
                       >
                         {t.label}
                       </p>
+                      {!VISIBLE_TYPES.has(item.type) ? (
+                        <span className="vox-mono text-xs" style={{ color: surface.muted }}>
+                          só você
+                        </span>
+                      ) : null}
                     </div>
                     <ItemContent
                       onDarkSurface={surface.isDark}

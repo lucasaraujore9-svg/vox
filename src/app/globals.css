@@ -384,12 +384,20 @@
     margin-bottom: 0;
   }
 
+  /* Placeholder empilhado em grid com o conteúdo vazio: ocupa a própria
+     altura. O float + height:0 anterior invadia o item de baixo quando o
+     texto de ajuda quebrava em várias linhas (celular). */
+  .vox-prose-editor .ProseMirror p.is-editor-empty:first-child {
+    display: grid;
+  }
+  .vox-prose-editor .ProseMirror p.is-editor-empty:first-child::before,
+  .vox-prose-editor .ProseMirror p.is-editor-empty:first-child > * {
+    grid-area: 1 / 1;
+  }
   .vox-prose-editor .ProseMirror p.is-editor-empty:first-child::before {
     content: attr(data-placeholder);
     color: var(--vox-muted);
-    float: left;
     pointer-events: none;
-    height: 0;
   }
 
   .vox-prose-editor .ProseMirror strong {

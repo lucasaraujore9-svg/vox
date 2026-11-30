@@ -19,6 +19,8 @@ import { findFirstReference } from "@/lib/bible/parser";
 import { DEFAULT_VERSION, type BibleVersionId, BIBLE_VERSIONS } from "@/lib/bible/versions";
 import { useRouter } from "next/navigation";
 
+export const OPEN_BIBLE_PALETTE_EVENT = "vox:open-bible-palette";
+
 const DEBOUNCE_MS = 300;
 const MIN_SEARCH = 3;
 
@@ -58,8 +60,14 @@ export function BiblePalette() {
         setOpen((v) => !v);
       }
     }
+    // Botão "Buscar na Bíblia" da navegação abre a paleta sem atalho.
+    const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_BIBLE_PALETTE_EVENT, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_BIBLE_PALETTE_EVENT, onOpen);
+    };
   }, []);
 
   // Debounce do input

@@ -1,20 +1,26 @@
 "use client";
 
-// Lista cards de interesses. Cada card tem ações:
+// Tabela de interesses (pedidos de cadastro). Ações no menu "…" de cada linha:
 //  - Converter em usuário (abre CreateUserDialog com prefill)
-//  - Rejeitar
-//  - Marcar como spam
-//  - Notas (futuro)
+//  - Rejeitar / Marcar como spam / Voltar para pendentes
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { CreateUserDialog } from "@/components/admin/CreateUserDialog";
 import { VoxIcon } from "@/components/brand/VoxIcon";
 import { updateInterestStatusAction } from "@/lib/interests/actions";
 import type { AdminInterest } from "@/lib/admin/queries";
+import { formatRelative } from "@/lib/relative-time";
+import { AdminEmpty, AdminTable, TD, TH } from "@/components/admin/admin-ui";
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Pendente",
@@ -26,21 +32,9 @@ const STATUS_LABEL: Record<string, string> = {
 const STATUS_COLOR: Record<string, string> = {
   pending: "var(--vox-ink)",
   invited: "var(--vox-forest)",
-  rejected: "var(--vox-prose)",
+  rejected: "var(--vox-muted)",
   spam: "var(--vox-destructive)",
 };
-
-function formatRelative(iso: string): string {
-  const date = new Date(iso);
-  const diff = Date.now() - date.getTime();
-  const min = Math.round(diff / 60_000);
-  if (min < 60) return `há ${min} min`;
-  const hr = Math.round(min / 60);
-  if (hr < 24) return `há ${hr} h`;
-  const d = Math.round(hr / 24);
-  if (d < 30) return `há ${d} d`;
-  return date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
-}
 
 // Sanitiza o telefone pro link wa.me: só dígitos, com 55 (Brasil)
 // quando o usuário deixou só DDD + número (10–11 dígitos).
@@ -72,119 +66,117 @@ export function AdminInterestsList({
   }
 
   if (interests.length === 0) {
-    return (
-      <div
-        className="rounded-xl border-2 border-dashed p-10 text-center"
-        style={{ borderColor: "var(--vox-whisper-strong)" }}
-      >
-        <p className="vox-body text-sm">Nada por aqui ainda.</p>
-      </div>
-    );
+    return <AdminEmpty title="Nada por aqui">Nenhum pedido com esse status.</AdminEmpty>;
   }
 
   return (
     <>
-      <ul className="space-y-3">
-        {interests.map((it) => (
-          <li
-            key={it.id}
-            className="rounded-xl bg-card p-5"
-            style={{ border: "1px solid var(--vox-whisper)" }}
-          >
-            <div className="flex items-start justify-between gap-4 flex-wrap">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 mb-2 flex-wrap">
-                  <p className="font-medium">{it.name ?? "Sem nome"}</p>
-                  <Badge
-                    variant="outline"
-                    className="text-xs font-normal"
-                    style={{
-                      borderColor: STATUS_COLOR[it.status],
-                      color: STATUS_COLOR[it.status],
-                    }}
-                  >
-                    {STATUS_LABEL[it.status] ?? it.status}
-                  </Badge>
-                  <span className="vox-mono text-xs text-vox-muted">
-                    {formatRelative(it.created_at)}
-                  </span>
-                </div>
-                <p className="vox-mono text-xs text-vox-prose">{it.email}</p>
-                {it.phone ? (
-                  <p className="vox-mono text-xs mt-1">
-                    <a
-                      href={whatsappLink(it.phone)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 hover:underline underline-offset-4"
-                      style={{ color: "var(--vox-forest)" }}
-                      title="Abrir conversa no WhatsApp"
-                    >
-                      <VoxIcon name="link" size={12} />
-                      {it.phone}
-                    </a>
-                  </p>
-                ) : null}
+      <AdminTable minWidth={880}>
+        <thead>
+          <tr>
+            <th className={TH}>Pessoa</th>
+            <th className={TH}>Contato</th>
+            <th className={TH}>Mensagem</th>
+            <th className={TH}>Status</th>
+            <th className={TH}>Recebido</th>
+            <th className={`${TH} w-12`}>
+              <span className="sr-only">Ações</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {interests.map((it) => (
+            <tr key={it.id} className="transition-colors hover:bg-accent/30">
+              <td className={`${TD} max-w-[240px]`}>
+                <span className="block truncate font-medium text-vox-ink">{it.name ?? "Sem nome"}</span>
+                <span className="vox-mono block truncate text-xs text-vox-muted">{it.email}</span>
                 {it.denomination ? (
-                  <p className="text-xs text-vox-muted mt-1">{it.denomination}</p>
+                  <span className="block truncate text-xs text-vox-muted">{it.denomination}</span>
                 ) : null}
-                {it.message ? (
-                  <p className="vox-body text-sm mt-3 italic text-vox-prose">
-                    &ldquo;{it.message}&rdquo;
-                  </p>
-                ) : null}
-                {it.invited_at ? (
-                  <p className="vox-mono text-xs text-vox-muted mt-2">
-                    Convidado em {new Date(it.invited_at).toLocaleDateString("pt-BR")}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="flex flex-col items-end gap-1.5 shrink-0">
-                {it.status === "pending" ? (
-                  <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setConvertFor(it)}
-                      disabled={pending}
-                    >
-                      Converter em usuário
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => updateStatus(it.id, "rejected")}
-                      disabled={pending}
-                    >
-                      Rejeitar
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => updateStatus(it.id, "spam")}
-                      disabled={pending}
-                      className="text-xs text-vox-muted hover:text-vox-destructive"
-                    >
-                      Marcar como spam
-                    </Button>
-                  </>
-                ) : it.status !== "invited" ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => updateStatus(it.id, "pending")}
-                    disabled={pending}
-                    className="text-xs"
+              </td>
+              <td className={`${TD} whitespace-nowrap`}>
+                {it.phone ? (
+                  <a
+                    href={whatsappLink(it.phone)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="vox-mono inline-flex items-center gap-1.5 text-xs hover:underline underline-offset-4"
+                    style={{ color: "var(--vox-forest)" }}
+                    title="Abrir conversa no WhatsApp"
                   >
-                    Voltar para pendentes
-                  </Button>
+                    <VoxIcon name="link" size={12} />
+                    {it.phone}
+                  </a>
+                ) : (
+                  <span className="text-xs text-vox-muted">—</span>
+                )}
+              </td>
+              <td className={`${TD} max-w-[340px]`}>
+                {it.message ? (
+                  <p className="line-clamp-2 text-xs text-vox-prose" title={it.message}>
+                    {it.message}
+                  </p>
+                ) : (
+                  <span className="text-xs text-vox-muted">—</span>
+                )}
+              </td>
+              <td className={`${TD} whitespace-nowrap`}>
+                <span className="text-xs" style={{ color: STATUS_COLOR[it.status] }}>
+                  {STATUS_LABEL[it.status] ?? it.status}
+                </span>
+                {it.invited_at ? (
+                  <span className="vox-mono block text-[11px] text-vox-muted">
+                    em {new Date(it.invited_at).toLocaleDateString("pt-BR")}
+                  </span>
                 ) : null}
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+              </td>
+              <td className={`${TD} vox-mono whitespace-nowrap text-xs text-vox-muted`}>
+                {formatRelative(it.created_at)}
+              </td>
+              <td className="px-2 py-1.5 text-right">
+                {it.status !== "invited" ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="size-8 p-0"
+                        aria-label={`Ações de ${it.name ?? it.email}`}
+                        disabled={pending}
+                      >
+                        <VoxIcon name="more-horizontal" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-52">
+                      {it.status === "pending" ? (
+                        <>
+                          <DropdownMenuItem onSelect={() => setConvertFor(it)}>
+                            Converter em usuário
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onSelect={() => updateStatus(it.id, "rejected")}>
+                            Rejeitar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onSelect={() => updateStatus(it.id, "spam")}
+                            className="text-vox-destructive focus:text-vox-destructive"
+                          >
+                            Marcar como spam
+                          </DropdownMenuItem>
+                        </>
+                      ) : (
+                        <DropdownMenuItem onSelect={() => updateStatus(it.id, "pending")}>
+                          Voltar para pendentes
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </AdminTable>
 
       {/* Dialog de conversão (controlado externamente) */}
       <CreateUserDialog

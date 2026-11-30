@@ -90,15 +90,19 @@ export function PresentControlBar({
           <span className="hidden sm:inline">{nextLabel}</span>
           <VoxIcon name="chevron-right" />
         </button>
-        <span className="vox-mono text-xs ml-2 shrink-0" style={{ color: surface.muted }}>
-          {String(Math.min(index + 1, total)).padStart(2, "0")} / {String(total).padStart(2, "0")}
-        </span>
-        <span
-          className="vox-mono text-xs ml-4 hidden lg:inline truncate"
-          style={{ color: surface.muted }}
-        >
-          {presentKeysHint({ font: Boolean(font) })}
-        </span>
+        {total > 0 ? (
+          <span className="vox-mono text-sm ml-2 shrink-0" style={{ color: surface.ink }}>
+            {Math.min(index + 1, total)} de {total}
+          </span>
+        ) : null}
+        {total > 0 ? (
+          <span
+            className="vox-mono text-xs ml-4 hidden lg:inline truncate"
+            style={{ color: surface.muted }}
+          >
+            {presentKeysHint({ font: Boolean(font) })}
+          </span>
+        ) : null}
       </div>
 
       <div className="flex items-center gap-1 shrink-0" style={{ color: surface.soft }}>

@@ -4,6 +4,15 @@
 // cheia e atalhos de teclado. Antes cada tela tinha a própria cópia.
 
 import { useCallback, useEffect, useState } from "react";
+import { getBlockType } from "@/lib/mocks/blocks";
+import { stripHtml } from "@/lib/editor/html";
+import type { SessionItem } from "@/lib/sermons/sessions";
+
+/** Itens com tipo conhecido e texto de verdade. Um esboço recém-criado tem
+ *  itens com HTML vazio: contar `items.length` deixava a tela em branco. */
+export function filledItems(items: SessionItem[] | undefined): SessionItem[] {
+  return (items ?? []).filter((i) => getBlockType(i.type) && stripHtml(i.content).trim());
+}
 
 /** Mantém a tela acesa enquanto a apresentação está aberta. */
 export function useWakeLock() {
@@ -93,4 +102,26 @@ export function presentKeysHint({ font }: { font: boolean }): string {
   return ["← → espaço", font ? "+ − fonte" : null, "F tela cheia"]
     .filter(Boolean)
     .join(" · ");
+}
+
+/** true depois de `ms` sem mexer o mouse ou tocar a tela. Teclado não acorda:
+ *  quem avança com → ou espaço no púlpito não quer a barra piscando. */
+export function useIdle(ms = 3500): boolean {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const wake = () => {
+      setIdle(false);
+      clearTimeout(timer);
+      timer = setTimeout(() => setIdle(true), ms);
+    };
+    wake();
+    const events = ["mousemove", "pointerdown", "touchstart"] as const;
+    for (const e of events) window.addEventListener(e, wake, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      for (const e of events) window.removeEventListener(e, wake);
+    };
+  }, [ms]);
+  return idle;
 }

@@ -1,9 +1,12 @@
 // Issue 010, Estudo Guiado UI proto (lista de trilhas). Behavior em 042.
+// Estrutura: a trilha em andamento ganha destaque ("Continue de onde parou");
+// todas as trilhas seguem em lista densa, no padrão de Esboços.
 
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { VoxIcon } from "@/components/brand/VoxIcon";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { SermonList } from "@/components/sermon/SermonListRow";
 
 export const metadata = { title: "Estudo guiado" };
 
@@ -47,82 +50,100 @@ const MOCK_MODULES = [
   },
 ];
 
-// Um acento só na tela (Forest). Gold é das referências bíblicas e as cores de
-// framework são dos modelos homiléticos, não de categorias de estudo.
-const ACCENT = "var(--vox-forest)";
+type StudyModule = (typeof MOCK_MODULES)[number];
+
+function status(m: StudyModule): string {
+  if (m.progress >= 100) return "Concluído";
+  if (m.progress > 0) return `${m.progress}%`;
+  return "Não iniciado";
+}
+
+function ProgressBar({ value }: { value: number }) {
+  return (
+    <div className="h-1 overflow-hidden rounded-full" style={{ background: "var(--vox-whisper)" }}>
+      <div className="h-full rounded-full" style={{ width: `${value}%`, background: "var(--vox-forest)" }} />
+    </div>
+  );
+}
 
 export default function StudyIndexPage() {
-  return (
-    <div className="space-y-8 max-w-6xl">
-      <header>
-        <p className="vox-eyebrow">Formação</p>
-        <h1 className="vox-h1 mt-3">Estudo Guiado</h1>
-        <p className="vox-body mt-3 max-w-xl">
-          Trilhas curtas para afiar a homilética, a hermenêutica e a presença pastoral. Cada
-          sessão termina com notas em blocos e a opção de gerar um sermão a partir delas.
-        </p>
-      </header>
+  const modules = MOCK_MODULES;
+  const current = modules.find((m) => m.progress > 0 && m.progress < 100);
 
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {MOCK_MODULES.map((module) => {
-          const done = module.progress >= 100;
-          return (
-            <Card key={module.id} className="relative">
-              <span
-                className="absolute left-0 top-6 bottom-6 w-1 rounded-r"
-                style={{ background: ACCENT }}
-                aria-hidden
-              />
-              <CardHeader>
-                <div className="flex items-center justify-between gap-3">
-                  <p className="vox-eyebrow capitalize">{module.category}</p>
-                  {done ? (
-                    <Badge variant="secondary" className="text-xs font-normal">
-                      Concluído
-                    </Badge>
-                  ) : module.progress > 0 ? (
-                    <Badge variant="secondary" className="text-xs font-normal">
-                      {module.progress}%
-                    </Badge>
-                  ) : null}
+  return (
+    <div className="max-w-6xl">
+      <PageHeader
+        title="Estudo Guiado"
+        description="Trilhas curtas de homilética, hermenêutica e presença pastoral. Suas notas de cada sessão podem virar um esboço."
+      />
+
+      {modules.length === 0 ? (
+        <div className="rounded-xl border border-dashed p-10" style={{ borderColor: "var(--vox-whisper-strong)" }}>
+          <p className="vox-h3 text-lg">Nenhuma trilha disponível</p>
+          <p className="vox-body mt-2 text-sm">Quando houver trilhas de estudo, elas aparecem aqui.</p>
+        </div>
+      ) : (
+        <>
+          {current ? (
+            <section
+              className="mb-10 grid gap-6 rounded-xl border bg-card p-6 md:grid-cols-[1fr_auto] md:items-end md:p-8"
+              style={{ borderColor: "var(--vox-whisper)", boxShadow: "var(--vox-shadow-card)" }}
+              aria-labelledby="study-current"
+            >
+              <div className="min-w-0">
+                <p className="text-sm text-vox-muted">Continue de onde parou</p>
+                <h2 id="study-current" className="vox-h2 mt-2 text-2xl">
+                  {current.title}
+                </h2>
+                <p className="vox-body mt-2 max-w-xl text-sm">{current.description}</p>
+                <div className="mt-5 max-w-md">
+                  <ProgressBar value={current.progress} />
+                  <p className="vox-mono mt-2 text-xs text-vox-muted">
+                    {current.progress}% · {current.sessions} sessões · {current.hours.toLocaleString("pt-BR")}h
+                  </p>
                 </div>
-                <CardTitle className="mt-3 text-lg">
-                  <Link href={`/study/${module.id}`} className="hover:text-vox-forest">
-                    {module.title}
-                  </Link>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="vox-body text-sm">{module.description}</p>
-                <div className="mt-5 flex items-center justify-between">
-                  <span className="vox-mono text-xs text-vox-muted">
-                    {module.sessions} sessões · {module.hours.toLocaleString("pt-BR")}h
+              </div>
+              <Button asChild className="justify-self-start md:justify-self-end">
+                <Link href={`/study/${current.id}`}>
+                  Continuar
+                  <VoxIcon name="arrow-right" className="size-4" />
+                </Link>
+              </Button>
+            </section>
+          ) : null}
+
+          <h2 className="vox-h3 mb-3 text-lg">Todas as trilhas</h2>
+          <SermonList>
+            {modules.map((m) => (
+              <li key={m.id}>
+                <Link
+                  href={`/study/${m.id}`}
+                  className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-accent/40"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] text-vox-ink underline-offset-4 group-hover:underline">
+                      {m.title}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-vox-muted">
+                      <span className="capitalize">{m.category}</span> · {m.sessions} sessões ·{" "}
+                      {m.hours.toLocaleString("pt-BR")}h
+                    </span>
                   </span>
-                  <Link
-                    href={`/study/${module.id}`}
-                    className="inline-flex items-center gap-1 py-1 text-sm font-medium hover:underline underline-offset-4"
-                    style={{ color: ACCENT }}
+                  <span className="hidden w-28 shrink-0 sm:block">
+                    {m.progress > 0 && m.progress < 100 ? <ProgressBar value={m.progress} /> : null}
+                  </span>
+                  <span
+                    className="vox-mono w-24 shrink-0 text-right text-xs"
+                    style={{ color: m.progress >= 100 ? "var(--vox-forest)" : "var(--vox-muted)" }}
                   >
-                    {done ? "Revisar" : module.progress > 0 ? "Continuar" : "Começar"}
-                    <VoxIcon name="arrow-right" size={14} />
-                  </Link>
-                </div>
-                {module.progress > 0 && module.progress < 100 ? (
-                  <div
-                    className="mt-4 h-1 rounded-full overflow-hidden"
-                    style={{ background: "var(--vox-whisper)" }}
-                  >
-                    <div
-                      className="h-full rounded-full"
-                      style={{ width: `${module.progress}%`, background: ACCENT }}
-                    />
-                  </div>
-                ) : null}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </section>
+                    {status(m)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </SermonList>
+        </>
+      )}
     </div>
   );
 }

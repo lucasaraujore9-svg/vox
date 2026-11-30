@@ -12,7 +12,10 @@ import {
   blockColor,
 } from "@/lib/mocks/blocks";
 import type { SlideItem } from "@/components/slides/SlidesPanel";
+import Link from "next/link";
 import { ItemContent } from "@/components/present/ItemContent";
+import { stripHtml } from "@/lib/editor/html";
+import { PresentEmpty } from "@/components/present/PresentEmpty";
 import { surfaceFor, usePresentTheme } from "@/lib/presenter/theme";
 import { PresentControlBar } from "@/components/present/PresentControlBar";
 import {
@@ -39,7 +42,10 @@ export function SlideProjection({ slides, backHref }: SlideProjectionProps) {
   const total = slides.length;
   const current = slides[index];
 
-  const goNext = useCallback(() => setIndex((i) => Math.min(i + 1, total - 1)), [total]);
+  const goNext = useCallback(
+    () => setIndex((i) => Math.max(0, Math.min(i + 1, total - 1))),
+    [total]
+  );
   const goPrev = useCallback(() => setIndex((i) => Math.max(i - 1, 0)), []);
 
   usePresentKeys({
@@ -76,8 +82,17 @@ export function SlideProjection({ slides, backHref }: SlideProjectionProps) {
       className={`fixed inset-0 z-50 flex flex-col${surface.isDark ? " stage" : ""}`}
       style={{ background: surface.bg, color: surface.ink }}
     >
-      <main className="flex-1 min-h-0 flex items-center justify-center">
-        <SlideRender slide={current} isDark={surface.isDark} />
+      <main className="flex-1 min-h-0 overflow-y-auto flex">
+        {total === 0 ? (
+          <PresentEmpty surface={surface} title="Nenhum slide ainda" className="max-w-xl m-auto">
+            Envie o PDF da apresentação no esboço e volte aqui para projetar.{" "}
+            <Link href={backHref} className="underline underline-offset-4" style={{ color: surface.ink }}>
+              Voltar ao esboço
+            </Link>
+          </PresentEmpty>
+        ) : (
+          <SlideRender slide={current} isDark={surface.isDark} />
+        )}
       </main>
 
       {!isFullscreen ? (
@@ -105,7 +120,7 @@ function SlideRender({
   isDark: boolean;
 }) {
   if (!slide) {
-    return <p className="opacity-50 italic">Sem slides.</p>;
+    return <p className="m-auto opacity-50 italic">Sem slides.</p>;
   }
   if (slide.image_url) {
     return (
@@ -126,7 +141,7 @@ function SlideRender({
   if (firstItem && blockType) {
     const isScripture = firstItem.type === "texto_biblico";
     return (
-      <article className="max-w-5xl px-16 text-center">
+      <article className="m-auto max-w-5xl px-6 sm:px-16 py-10 text-center">
         <p
           className="vox-eyebrow opacity-60 mb-6"
           style={{ color: blockColor(blockType.id, isDark) }}
@@ -139,7 +154,11 @@ function SlideRender({
           style={{
             fontFamily: "var(--vox-font-display)",
             fontStyle: isScripture ? "italic" : "normal",
-            fontSize: "clamp(36px, 5vw, 64px)",
+            // ponytail: corte por tamanho do texto; trecho longo cabe na tela sem rolar
+            fontSize:
+              stripHtml(firstItem.content).length > 220
+                ? "clamp(26px, 3vw, 42px)"
+                : "clamp(36px, 5vw, 64px)",
             lineHeight: 1.35,
             color: isScripture ? "var(--vox-gold)" : isDark ? "#F5F2ED" : "var(--vox-ink)",
           }}
@@ -150,7 +169,7 @@ function SlideRender({
 
   return (
     <p
-      className="text-9xl opacity-20"
+      className="m-auto text-9xl opacity-20"
       style={{ fontFamily: "var(--vox-font-display)" }}
     >
       {String(slide.order).padStart(2, "0")}

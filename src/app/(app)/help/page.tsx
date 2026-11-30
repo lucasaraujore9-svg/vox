@@ -1,9 +1,10 @@
 // Página de ajuda. Cobre dúvidas sem precisar de suporte humano.
-// Sections: Primeiros passos · Editor · Frameworks · Bíblia · Apresentação
-// · Cursos & Estudo · Offline · Conta & dados · Tecla de atalho.
+// Índice lateral com âncoras no desktop (no celular, lista no topo) e
+// perguntas agrupadas por seção, numa lista única por grupo.
 
 import Link from "next/link";
 import { VoxIcon } from "@/components/brand/VoxIcon";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
@@ -35,7 +36,7 @@ const SECTIONS: Section[] = [
           <p>
             VOX é uma ferramenta pastoral pra preparar, entregar e arquivar
             sermões, palestras e aulas. O diferencial são as estruturas
-            homiléticos, templates guiados que ajudam você a estruturar a
+            homiléticas, templates guiados que ajudam você a estruturar a
             comunicação sem ter que partir do zero.
           </p>
         ),
@@ -45,7 +46,7 @@ const SECTIONS: Section[] = [
         a: (
           <p>
             Vá em <Link href="/sermons" className="text-vox-forest underline-offset-4 hover:underline">Esboços</Link>{" "}
-            e clique em <strong>Novo</strong>. Escolha o tipo de conteúdo
+            e clique em <strong>Novo esboço</strong>. Escolha o tipo de conteúdo
             (sermão, palestra ou aula), o formato (esboço ou apresentação) e
             uma estrutura homilética. O editor abre pronto pra você começar.
           </p>
@@ -136,7 +137,7 @@ const SECTIONS: Section[] = [
             Textual, Narrativo, Temático, Tópico e Livre. Cada um sugere
             uma sequência de blocos e dicas pra você não esquecer movimentos
             importantes. Veja{" "}
-            <Link href="/settings/frameworks" className="text-vox-forest underline-offset-4 hover:underline">
+            <Link href="/settings?tab=estruturas" className="text-vox-forest underline-offset-4 hover:underline">
               Configurações → Estruturas
             </Link>{" "}
             pra ler o que cada um propõe.
@@ -372,7 +373,11 @@ const SECTIONS: Section[] = [
         q: "Como apago minha conta?",
         a: (
           <p>
-            Em <em>Configurações → Conta</em>, no fim da página. A exclusão é
+            Em{" "}
+            <Link href="/settings?tab=conta" className="text-vox-forest underline-offset-4 hover:underline">
+              Configurações → Conta
+            </Link>
+            , no fim da página. A exclusão é
             imediata e apaga seus esboços, notas e arquivos.
           </p>
         ),
@@ -416,89 +421,79 @@ const SECTIONS: Section[] = [
 
 export default function HelpPage() {
   return (
-    <div className="space-y-12 max-w-3xl">
-      <header>
-        <p className="vox-eyebrow">Ajuda</p>
-        <h1 className="vox-h1 mt-3">Como Usar o VOX</h1>
-        <p className="vox-body mt-3">
-          Tudo o que você precisa saber pra preparar, entregar e arquivar
-          mensagens com o VOX. Se algo aqui não responder, fale com quem
-          te convidou, esta página substitui suporte humano genérico.
-        </p>
-      </header>
+    <div className="max-w-5xl">
+      <PageHeader
+        title="Como Usar o VOX"
+        description="Preparar, entregar e arquivar mensagens com o VOX, em perguntas curtas. Se algo aqui não responder, fale com quem te convidou."
+      />
 
-      <nav
-        aria-label="Sumário"
-        className="rounded-xl p-5"
-        style={{
-          background: "var(--vox-surface-elev)",
-          border: "1px solid var(--vox-whisper)",
-        }}
-      >
-        <p className="vox-eyebrow mb-3 text-[10px]">Sumário</p>
-        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
-          {SECTIONS.map((s) => (
-            <li key={s.id}>
-              <a
-                href={`#${s.id}`}
-                className="text-vox-prose hover:text-vox-forest underline-offset-4 hover:underline"
-              >
-                {s.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      {SECTIONS.map((section) => (
-        <section
-          key={section.id}
-          id={section.id}
-          className="space-y-4 scroll-mt-8"
-        >
-          <h2 className="vox-h2">{section.title}</h2>
-          <div className="space-y-2">
-            {section.items.map((item) => (
-              <details
-                key={item.q}
-                className="group rounded-lg bg-card overflow-hidden"
-                style={{ border: "1px solid var(--vox-whisper)" }}
-              >
-                <summary className="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none hover:bg-accent/30 transition-colors">
-                  <span className="font-medium text-sm">{item.q}</span>
-                  <VoxIcon
-                    name="plus"
-                    size={14}
-                    className="text-vox-muted transition-transform group-open:rotate-45"
-                  />
-                </summary>
-                <div
-                  className="px-5 pb-5 vox-body text-sm space-y-2 text-vox-prose"
-                  style={{ borderTop: "1px solid var(--vox-whisper)" }}
+      <div className="grid gap-8 lg:grid-cols-[200px_1fr] lg:gap-10">
+        <nav aria-label="Sumário" className="lg:sticky lg:top-10 lg:self-start">
+          <p className="vox-mono mb-2 text-[11px] uppercase tracking-wider text-vox-muted">
+            Nesta página
+          </p>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3 lg:grid-cols-1">
+            {SECTIONS.map((s) => (
+              <li key={s.id}>
+                <a
+                  href={`#${s.id}`}
+                  className="block rounded-md py-1 text-vox-prose transition-colors hover:text-vox-forest lg:px-2 lg:-mx-2 lg:hover:bg-accent/40"
                 >
-                  <div className="pt-4">{item.a}</div>
-                </div>
-              </details>
+                  {s.title}
+                </a>
+              </li>
             ))}
-          </div>
-        </section>
-      ))}
+          </ul>
+        </nav>
 
-      <footer
-        className="rounded-xl p-6 mt-12"
-        style={{
-          background: "var(--vox-surface-elev)",
-          border: "1px solid var(--vox-whisper)",
-        }}
-      >
-        <p className="vox-eyebrow">Não encontrou?</p>
-        <p className="vox-body mt-2 text-sm">
-          Se você é pastor e precisa de ajuda específica, fale com quem te
-          convidou pro VOX. Pra problemas técnicos urgentes, descreva o
-          que aconteceu e em qual tela, quanto mais detalhado, mais rápido
-          a solução chega.
-        </p>
-      </footer>
+        <div className="min-w-0 max-w-3xl space-y-10">
+          {SECTIONS.map((section) => (
+            <section
+              key={section.id}
+              id={section.id}
+              className="scroll-mt-20 space-y-3 md:scroll-mt-8"
+            >
+              <h2 className="vox-h3 text-lg">{section.title}</h2>
+              <div
+                className="divide-y overflow-hidden rounded-xl border bg-card"
+                style={{ borderColor: "var(--vox-whisper)" }}
+              >
+                {section.items.map((item) => (
+                  <details
+                    key={item.q}
+                    className="group"
+                    style={{ borderColor: "var(--vox-whisper)" }}
+                  >
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-accent/30">
+                      <span className="text-sm font-medium text-vox-ink">{item.q}</span>
+                      <VoxIcon
+                        name="plus"
+                        size={14}
+                        className="shrink-0 text-vox-muted transition-transform group-open:rotate-45"
+                      />
+                    </summary>
+                    <div className="vox-body space-y-2 px-5 pb-5 text-sm text-vox-prose">
+                      {item.a}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          <footer
+            className="rounded-xl border border-dashed p-6"
+            style={{ borderColor: "var(--vox-whisper-strong)" }}
+          >
+            <p className="vox-h3 text-base">Não encontrou?</p>
+            <p className="vox-body mt-2 text-sm">
+              Fale com quem te convidou para o VOX. Para problemas técnicos,
+              descreva o que aconteceu e em qual tela: quanto mais detalhe,
+              mais rápido a solução chega.
+            </p>
+          </footer>
+        </div>
+      </div>
     </div>
   );
 }

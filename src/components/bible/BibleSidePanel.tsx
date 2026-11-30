@@ -192,7 +192,7 @@ export function BibleSidePanel({ trigger, defaultReference }: BibleSidePanelProp
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         {trigger ?? (
-          <Button variant="outline" size="sm" aria-label="Abrir Bíblia">
+          <Button variant="ghost" size="sm" aria-label="Abrir Bíblia">
             <VoxIcon name="book" className="size-4" />
             <span className="hidden sm:inline">Bíblia</span>
           </Button>

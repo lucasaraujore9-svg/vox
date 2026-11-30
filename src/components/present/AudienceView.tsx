@@ -134,13 +134,13 @@ export function AudienceView({
         </header>
       ) : null}
 
-      <main className="flex-1 flex items-center justify-center">
+      <main className="flex-1 min-h-0 overflow-y-auto flex">
         {currentSlide ? (
           <SlideRender slide={currentSlide} surface={surface} />
         ) : currentSession ? (
           <SessionRender session={currentSession} surface={surface} />
         ) : (
-          <div className="text-center opacity-60">
+          <div className="m-auto text-center opacity-60">
             <p className="vox-mono text-xs uppercase mb-3">{title}</p>
             <p className="text-2xl" style={{ fontFamily: "var(--vox-font-display)" }}>
               Aguardando o apresentador…
@@ -181,7 +181,7 @@ function SlideRender({ slide, surface }: { slide: SlideItem; surface: PresentSur
   if (firstItem && blockType) {
     const isScripture = firstItem.type === "texto_biblico";
     return (
-      <article className="max-w-5xl px-16 text-center">
+      <article className="m-auto max-w-5xl px-6 sm:px-16 py-10 text-center">
         <p
           className="vox-eyebrow opacity-60 mb-6"
           style={{ color: blockColor(blockType.id, surface.isDark) }}
@@ -194,7 +194,11 @@ function SlideRender({ slide, surface }: { slide: SlideItem; surface: PresentSur
           style={{
             fontFamily: "var(--vox-font-display)",
             fontStyle: isScripture ? "italic" : "normal",
-            fontSize: "clamp(36px, 5vw, 64px)",
+            // ponytail: corte por tamanho do texto; trecho longo cabe na tela sem rolar
+            fontSize:
+              stripHtml(firstItem.content).length > 220
+                ? "clamp(26px, 3vw, 42px)"
+                : "clamp(36px, 5vw, 64px)",
             lineHeight: 1.35,
             color: isScripture ? "var(--vox-gold)" : surface.ink,
           }}
@@ -205,7 +209,7 @@ function SlideRender({ slide, surface }: { slide: SlideItem; surface: PresentSur
 
   return (
     <p
-      className="text-9xl opacity-20"
+      className="m-auto text-9xl opacity-20"
       style={{ fontFamily: "var(--vox-font-display)" }}
     >
       {String(slide.order).padStart(2, "0")}
@@ -216,7 +220,7 @@ function SlideRender({ slide, surface }: { slide: SlideItem; surface: PresentSur
 function SessionRender({ session, surface }: { session: SessionNode; surface: PresentSurface }) {
   const visibleItems = session.items.filter((i) => VISIBLE_TYPES.has(i.type));
   return (
-    <article className="max-w-5xl px-16 w-full">
+    <article className="m-auto max-w-5xl px-6 sm:px-16 py-10 w-full">
       <p className="vox-eyebrow opacity-60 mb-7">{session.title}</p>
       <div className="space-y-7">
         {visibleItems.map((item) => {

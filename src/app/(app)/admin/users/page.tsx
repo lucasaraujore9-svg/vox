@@ -1,38 +1,37 @@
-// Área super admin: lista de usuários + criação de novo + edição de role.
-// Server Component que carrega a lista; client component handles forms.
+// Área admin: lista de usuários + criação de novo + edição de papel/plano.
+// Server Component que carrega a lista; client component cuida das ações.
 
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { listUsers, isCurrentUserAdmin } from "@/lib/admin/queries";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { AdminUsersTable } from "@/components/admin/AdminUsersTable";
 import { CreateUserDialog } from "@/components/admin/CreateUserDialog";
+import { adminTabs } from "@/components/admin/admin-ui";
 
-export const metadata = { title: "Usuários" };
+export const metadata = { title: "Usuários · Admin" };
 
 export default async function AdminUsersPage() {
   const isAdmin = await isCurrentUserAdmin();
   if (!isAdmin) redirect("/dashboard");
 
   const users = await listUsers();
+  const inactive = users.filter((u) => !u.is_active).length;
 
   return (
-    <div className="space-y-8 max-w-6xl">
-      <header className="flex items-end justify-between gap-6 flex-wrap">
-        <div>
-          <p className="vox-eyebrow">Administração</p>
-          <h1 className="vox-h1 mt-3">Usuários</h1>
-          <p className="vox-body mt-3 max-w-xl">
-            Apenas administradores gerenciam contas. O sistema é por convite,
-            ninguém se cadastra sozinho. Use também a página de{" "}
-            <Link href="/admin/interests" className="text-vox-forest underline-offset-4 hover:underline">
-              interesses
-            </Link>{" "}
-            para converter solicitações em contas.
-          </p>
-        </div>
-        <CreateUserDialog />
-      </header>
+    <div className="max-w-6xl">
+      <PageHeader
+        title="Administração"
+        description="Contas são por convite: ninguém se cadastra sozinho. Pedidos da página pública chegam em Interesses."
+        actions={<CreateUserDialog />}
+        tabs={adminTabs("users", { users: users.length })}
+      />
 
+      {users.length > 0 ? (
+        <p className="vox-mono mb-3 text-xs text-vox-muted">
+          {users.length} {users.length === 1 ? "usuário" : "usuários"}
+          {inactive > 0 ? ` · ${inactive} ${inactive === 1 ? "desativado" : "desativados"}` : null}
+        </p>
+      ) : null}
       <AdminUsersTable users={users} />
     </div>
   );

@@ -12,8 +12,7 @@ export default function ApiRoutesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="vox-h2 text-xl">Rotas</h2>
-        <p className="vox-body mt-2 max-w-2xl text-sm">
+        <p className="vox-body max-w-2xl text-sm">
           {API_ENDPOINTS.length} operações, todas sob{" "}
           <code className="vox-mono">/api/v1</code>. Abra uma para ver o corpo
           aceito, a resposta e o comando pronto para o terminal.

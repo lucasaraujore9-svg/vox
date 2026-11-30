@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { VoxIcon } from "@/components/brand/VoxIcon";
-import { ContentCard } from "@/components/sermon/ContentCard";
-import { SermonFiltersAside } from "@/components/sermon/SermonFiltersAside";
+import { SermonToolbar } from "@/components/sermon/SermonToolbar";
+import { SermonList, SermonListRow } from "@/components/sermon/SermonListRow";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { SeriesTreeView } from "@/components/sermon/SeriesTreeView";
 import { listSermons } from "@/lib/sermons/queries";
 import type { MockSermon } from "@/lib/mocks/sermons";
@@ -97,16 +98,6 @@ async function loadSeries(): Promise<SeriesFlat[]> {
   }
 }
 
-function buildUrl(base: Record<string, string | undefined>, key: string, value: string | undefined): string {
-  const next = { ...base, [key]: value };
-  const params = new URLSearchParams();
-  for (const [k, v] of Object.entries(next)) {
-    if (v) params.set(k, v);
-  }
-  const qs = params.toString();
-  return qs ? `/sermons?${qs}` : "/sermons";
-}
-
 export default async function SermonsBankPage({ searchParams }: PageProps) {
   const filters = await searchParams;
   const seriesList = await loadSeries();
@@ -116,119 +107,75 @@ export default async function SermonsBankPage({ searchParams }: PageProps) {
   const sermons = await loadSermons(filters, seriesIndex);
 
   const isArchive = filters.view === "arquivo";
+  const isGrouped = filters.view === "grouped";
+  const filtered = Boolean(filters.q || filters.content || filters.framework || filters.series);
 
   return (
-    <div className="space-y-8">
-      <header className="flex items-end justify-between gap-6 flex-wrap">
-        <div>
-          {isArchive ? <p className="vox-eyebrow mb-3">Esboços</p> : null}
-          <h1 className="vox-h1">{isArchive ? "Arquivados" : "Esboços"}</h1>
-          <p className="vox-body mt-3 max-w-xl">
-            {isArchive
-              ? "Esboços fora da lista principal. Você pode tirar do arquivo ou apagar permanentemente."
-              : "Todo o seu ministério em um lugar, sermões, palestras e aulas."}
-          </p>
-        </div>
-        {!isArchive ? (
-          <Button asChild size="lg">
-            <Link href="/sermons/new">Novo esboço</Link>
-          </Button>
-        ) : (
-          <Button asChild variant="outline">
-            <Link href="/sermons">
-              <VoxIcon name="arrow-left" className="size-4" />
-              Voltar aos esboços
-            </Link>
-          </Button>
-        )}
-      </header>
+    <div className="max-w-6xl">
+      <PageHeader
+        title="Esboços"
+        description="Sermões, palestras e aulas, do rascunho ao arquivo."
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link href="/import">
+                <VoxIcon name="upload" className="size-4" />
+                Importar
+              </Link>
+            </Button>
+            <Button asChild className="md:hidden">
+              <Link href="/sermons/new">
+                <VoxIcon name="plus" className="size-4" />
+                Novo esboço
+              </Link>
+            </Button>
+          </>
+        }
+        tabs={[
+          { href: "/sermons", label: "Todos", active: !isArchive && !isGrouped },
+          { href: "/sermons?view=grouped", label: "Por série", active: isGrouped },
+          { href: "/sermons?view=arquivo", label: "Arquivados", active: isArchive },
+        ]}
+      />
 
-      <section className="flex flex-col lg:flex-row gap-8">
-        {!isArchive ? (
-          <SermonFiltersAside filters={filters} series={seriesList} />
-        ) : null}
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between mb-5 gap-3 flex-wrap">
-            <p className="vox-mono text-xs text-vox-muted">
-              {sermons.length} esboços {filters.q ? `· busca "${filters.q}"` : ""}
+      {isGrouped ? (
+        <SeriesTreeView series={seriesList} sermons={sermons} />
+      ) : (
+        <>
+          {!isArchive ? <SermonToolbar filters={filters} series={seriesList} /> : (
+            <p className="vox-body mb-6 text-sm">
+              Esboços arquivados saem da lista principal. Abra um para tirar do arquivo ou apagar de vez.
             </p>
-            {!isArchive ? (
-              <div className="flex items-center gap-3 flex-wrap">
-                <div
-                  className="inline-flex rounded-md border p-0.5"
-                  style={{ borderColor: "var(--vox-whisper)" }}
-                >
-                  <Link
-                    href={buildUrl(filters, "view", undefined)}
-                    aria-current={filters.view !== "grouped" ? "page" : undefined}
-                    className="vox-mono text-xs px-3 py-1 rounded-sm transition-colors"
-                    style={{
-                      // Seleção discreta (forest-soft): o único botão cheio
-                      // da tela é "Novo manuscrito".
-                      background:
-                        filters.view !== "grouped"
-                          ? "var(--vox-forest-soft)"
-                          : "transparent",
-                      color:
-                        filters.view !== "grouped"
-                          ? "var(--vox-forest)"
-                          : "var(--vox-prose)",
-                    }}
-                  >
-                    Recentes
-                  </Link>
-                  <Link
-                    href={buildUrl(filters, "view", "grouped")}
-                    aria-current={filters.view === "grouped" ? "page" : undefined}
-                    className="vox-mono text-xs px-3 py-1 rounded-sm transition-colors"
-                    style={{
-                      background:
-                        filters.view === "grouped"
-                          ? "var(--vox-forest-soft)"
-                          : "transparent",
-                      color:
-                        filters.view === "grouped"
-                          ? "var(--vox-forest)"
-                          : "var(--vox-prose)",
-                    }}
-                  >
-                    Por série
-                  </Link>
-                </div>
-                <Link
-                  href="/sermons?view=arquivo"
-                  className="inline-flex items-center gap-1 vox-mono text-xs text-vox-muted hover:text-vox-ink"
-                >
-                  Arquivados
-                  <VoxIcon name="arrow-right" className="size-3.5" />
-                </Link>
-              </div>
-            ) : null}
-          </div>
-
-          {filters.view === "grouped" && !isArchive ? (
-            <SeriesTreeView series={seriesList} sermons={sermons} />
-          ) : sermons.length === 0 ? (
-            <p className="vox-body text-center py-12 text-vox-muted">
-              {isArchive
-                ? "Nenhum esboço arquivado."
-                : "Nenhum esboço encontrado com esses filtros."}
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {sermons.map((sermon) => (
-                <ContentCard
-                  key={sermon.id}
-                  sermon={sermon}
-                  archived={isArchive}
-                />
-              ))}
-            </div>
           )}
-        </div>
-      </section>
+          {sermons.length === 0 ? (
+            <div className="rounded-xl border border-dashed p-10" style={{ borderColor: "var(--vox-whisper-strong)" }}>
+              <p className="vox-h3 text-lg">
+                {isArchive ? "Nada arquivado" : filtered ? "Nenhum esboço com esses filtros" : "Nenhum esboço ainda"}
+              </p>
+              <p className="vox-body mt-2 text-sm">
+                {isArchive
+                  ? "Quando você arquivar um esboço, ele aparece aqui."
+                  : filtered
+                    ? "Tente outra busca ou limpe os filtros."
+                    : "Crie o primeiro pelo botão Novo esboço ou importe um arquivo do Word."}
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="vox-mono mb-3 text-xs text-vox-muted">
+                {sermons.length} {sermons.length === 1 ? "esboço" : "esboços"}
+              </p>
+              <SermonList>
+                {sermons.map((sermon) => (
+                  <li key={sermon.id}>
+                    <SermonListRow sermon={sermon} />
+                  </li>
+                ))}
+              </SermonList>
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }
-

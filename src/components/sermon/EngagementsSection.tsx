@@ -87,16 +87,19 @@ export function EngagementsSection({
     <section className="mt-10 pt-10 border-t border-border">
       <header className="flex items-end justify-between mb-6 flex-wrap gap-4">
         <div>
-          <p className="vox-eyebrow">Histórico</p>
-          <h2 className="vox-h2 mt-2">{terms.eventPlural}</h2>
-          <p className="vox-body text-sm mt-2 max-w-lg">{terms.historyIntro}</p>
+          <h2 className="vox-h3">{terms.eventPlural}</h2>
+          <p className="vox-body text-sm mt-1 max-w-lg">{terms.historyIntro}</p>
         </div>
-        <Button onClick={openCreate}>+ {terms.registerAction}</Button>
+        {/* Secundário: na tela do esboço a ação primária é "Apresentar". */}
+        <Button variant="outline" onClick={openCreate}>
+          <VoxIcon name="plus" className="size-4" />
+          {terms.registerAction}
+        </Button>
       </header>
 
       {engagements.length === 0 ? (
         <div
-          className="rounded-xl border-2 border-dashed p-10 text-center"
+          className="rounded-xl border border-dashed p-6"
           style={{ borderColor: "var(--vox-whisper-strong)" }}
         >
           <p className="vox-body text-sm">{terms.historyEmpty}</p>

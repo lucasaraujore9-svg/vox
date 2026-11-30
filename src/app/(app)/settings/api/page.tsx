@@ -25,8 +25,7 @@ export default async function ApiKeysPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="vox-h2 text-xl">Chaves</h2>
-        <p className="vox-body mt-2 max-w-2xl text-sm">
+        <p className="vox-body max-w-2xl text-sm">
           Cada chave vale pela sua conta e escreve no seu acervo, e não expira:
           vale até ser revogada. Para conectar um agente, prefira o código de
           pareamento — assim a chave nasce direto do lado dele, sem passar pela

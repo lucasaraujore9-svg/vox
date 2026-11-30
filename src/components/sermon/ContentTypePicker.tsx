@@ -3,7 +3,14 @@
 import { useState } from "react";
 import type { ContentType } from "@/types/database";
 import { CONTENT_TYPES } from "@/lib/mocks/content-types";
+import { VoxIcon, type VoxIconName } from "@/components/brand/VoxIcon";
 import { cn } from "@/lib/utils";
+
+const ICONS: Record<ContentType, VoxIconName> = {
+  "sermão": "feather",
+  palestra: "present",
+  aula: "graduation-cap",
+};
 
 interface ContentTypePickerProps {
   value?: ContentType;
@@ -30,53 +37,103 @@ export function ContentTypePicker({
   }
 
   return (
-    // Bento assimétrico (nunca 3 cards iguais em linha): o primeiro ocupa a
-    // largura toda, os outros dois dividem a linha de baixo.
-    <div className={cn("grid sm:grid-cols-2 gap-3", className)}>
-      {CONTENT_TYPES.map((type, idx) => {
-        const selected = type.id === current;
-        return (
-          <label
-            key={type.id}
-            className={cn(
-              "relative cursor-pointer rounded-xl p-5 transition-all",
-              "border bg-card",
-              idx === 0 && "sm:col-span-2",
-              selected ? "shadow-[var(--vox-shadow-card-hover)]" : "shadow-[var(--vox-shadow-card)]"
-            )}
-            style={{
-              borderColor: selected ? "var(--vox-forest)" : "var(--vox-whisper)",
-              borderWidth: selected ? "1.5px" : "1px",
-            }}
-          >
-            <input
-              type="radio"
-              name={name ?? "content_type"}
-              value={type.id}
-              checked={selected}
-              onChange={() => handleSelect(type.id)}
-              className="sr-only"
-            />
-            <div className="flex items-center gap-2">
-              <span
-                className="inline-block size-2 rounded-full"
-                style={{
-                  background: selected
-                    ? "var(--vox-forest)"
-                    : "var(--vox-whisper-strong)",
-                }}
-              />
-              <p className="vox-eyebrow" style={{ color: selected ? "var(--vox-forest)" : undefined }}>
-                {type.label}
-              </p>
-            </div>
-            <p className="vox-body mt-2 text-sm">{type.description}</p>
-            <p className="vox-mono text-xs text-vox-muted mt-3">
-              Recomendado: {type.defaultFrameworkHint}
-            </p>
-          </label>
-        );
-      })}
+    // Bento assimétrico: o primeiro (o mais comum) ocupa a coluna larga em
+    // altura dupla; os outros dois empilham à direita.
+    <div
+      role="radiogroup"
+      className={cn("grid gap-3 sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]", className)}
+    >
+      {CONTENT_TYPES.map((type, idx) => (
+        <ChoiceCard
+          key={type.id}
+          name={name ?? "content_type"}
+          value={type.id}
+          selected={type.id === current}
+          onSelect={() => handleSelect(type.id)}
+          icon={ICONS[type.id]}
+          title={type.label}
+          description={type.description}
+          meta={`Estruturas comuns: ${type.defaultFrameworkHint}`}
+          featured={idx === 0}
+        />
+      ))}
     </div>
+  );
+}
+
+/** Cartão de escolha com rádio nativo escondido. Compartilhado com o TypePicker. */
+export function ChoiceCard({
+  name,
+  value,
+  selected,
+  onSelect,
+  icon,
+  title,
+  description,
+  meta,
+  featured,
+}: {
+  name: string;
+  value: string;
+  selected: boolean;
+  onSelect: () => void;
+  icon: VoxIconName;
+  title: string;
+  description: string;
+  meta?: string;
+  featured?: boolean;
+}) {
+  return (
+    <label
+      className={cn(
+        "group relative flex cursor-pointer flex-col rounded-xl border bg-card p-5 transition-all",
+        "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--vox-forest)]/40",
+        featured && "sm:row-span-2 sm:p-7"
+      )}
+      style={{
+        borderColor: selected ? "var(--vox-forest)" : "var(--vox-whisper)",
+        boxShadow: selected
+          ? "0 0 0 1px var(--vox-forest), var(--vox-shadow-card-hover)"
+          : "var(--vox-shadow-card)",
+      }}
+    >
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={selected}
+        onChange={onSelect}
+        className="sr-only"
+      />
+      <div className="flex items-start justify-between gap-3">
+        <span
+          className={cn(
+            "inline-flex items-center justify-center rounded-lg",
+            featured ? "size-11" : "size-9"
+          )}
+          style={{
+            background: selected ? "var(--vox-forest-soft)" : "var(--vox-surface-deep)",
+            color: selected ? "var(--vox-forest)" : "var(--vox-prose)",
+          }}
+        >
+          <VoxIcon name={icon} className={featured ? "size-5" : "size-4"} />
+        </span>
+        <span
+          aria-hidden
+          className="mt-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full border"
+          style={{
+            borderColor: selected ? "var(--vox-forest)" : "var(--vox-whisper-strong)",
+            background: selected ? "var(--vox-forest)" : "transparent",
+          }}
+        >
+          {selected ? <VoxIcon name="check" className="size-3 text-white" /> : null}
+        </span>
+      </div>
+      <h3 className={cn("vox-h3 mt-4", featured ? "sm:mt-auto sm:pt-10 sm:text-2xl" : "text-lg")}>
+        {title}
+      </h3>
+      <p className="vox-body mt-1.5 text-sm">{description}</p>
+      {meta ? <p className="vox-mono mt-3 text-[11px] text-vox-muted">{meta}</p> : null}
+    </label>
   );
 }
