@@ -6,15 +6,14 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { mergeBlockColors, type BlockTypeId } from "@/lib/mocks/blocks";
+import { isSafeBlockColor, mergeBlockColors, type BlockTypeId } from "@/lib/mocks/blocks";
 
-const HEX_OR_VAR = /^(#[0-9a-fA-F]{3,8}|rgba?\(.+\)|var\(--[\w-]+(?:,\s*.+)?\))$/;
 
 const upsertSchema = z.object({
   preferences: z.array(
     z.object({
       block_type: z.string().min(1).max(64),
-      color: z.string().regex(HEX_OR_VAR, "Cor inválida"),
+      color: z.string().trim().max(64).refine(isSafeBlockColor, "Cor inválida: use #hex, rgb()/rgba() ou var(--nome)"),
     })
   ),
 });

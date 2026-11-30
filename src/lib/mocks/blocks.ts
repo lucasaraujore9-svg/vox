@@ -160,13 +160,27 @@ export function editorBlockColor(id: BlockTypeId): string {
   return `var(${blockColorVarName(id)}, ${BLOCK_DEFAULT_COLORS[id] ?? "var(--vox-prose)"})`;
 }
 
-/** Junta as preferências salvas aos padrões; ignora tipos desconhecidos. */
+/**
+ * Cor aceitável para injetar no CSS: hex (3/4/6/8 dígitos), rgb()/rgba() só
+ * com números, ou var(--nome) sem fallback. Qualquer outra coisa poderia
+ * fechar o <style> do BlockColorsProvider e injetar HTML.
+ */
+const SAFE_COLOR =
+  /^(#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*(?:0|1|0?\.\d+)\s*)?\)|var\(--[a-z0-9-]+\))$/i;
+
+export function isSafeBlockColor(value: string): boolean {
+  return SAFE_COLOR.test(value.trim());
+}
+
+/** Junta as preferências salvas aos padrões; ignora tipos desconhecidos e cores inválidas. */
 export function mergeBlockColors(
   rows: ReadonlyArray<{ block_type: string; color: string }>
 ): Record<BlockTypeId, string> {
   const merged = { ...BLOCK_DEFAULT_COLORS };
   for (const row of rows) {
-    if (row.block_type in merged && row.color) merged[row.block_type as BlockTypeId] = row.color;
+    if (row.block_type in merged && row.color && isSafeBlockColor(row.color)) {
+      merged[row.block_type as BlockTypeId] = row.color.trim();
+    }
   }
   return merged;
 }

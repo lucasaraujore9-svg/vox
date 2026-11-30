@@ -24,8 +24,8 @@ export function BlockColorsProvider({
   value: BlockColorMap;
   children: React.ReactNode;
 }) {
-  // Só os valores aceitos pelo servidor (hex, rgb() ou var(--...)), então
-  // não há como injetar CSS arbitrário aqui.
+  // Só entram cores que passam em isSafeBlockColor (validado ao salvar e de
+  // novo em mergeBlockColors, ao carregar): nada aqui fecha o <style>.
   const css = useMemo(() => {
     const lines = Object.entries(value)
       .map(([id, color]) => `  ${blockColorVarName(id as BlockTypeId)}: ${color};`)
