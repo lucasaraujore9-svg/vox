@@ -5,20 +5,9 @@
 // Header com botão "Abrir tela de projeção" + status de conexão.
 // Sincroniza navegação com a janela popup via BroadcastChannel.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  VOX_BLOCK_TYPES,
-  getBlockType,
-  blockColor,
-  sessionRoleColor,
-  type BlockTypeId,
-} from "@/lib/mocks/blocks";
-
-/** O que a projeção nunca mostra: marcado "só você" no comentário. */
-const VISIBLE_TYPES = new Set<BlockTypeId>(
-  VOX_BLOCK_TYPES.filter((b) => b.visibleInPresentation).map((b) => b.id)
-);
+import { getBlockType } from "@/lib/mocks/blocks";
 import type { SermonContent } from "@/lib/sermons/sessions";
 import {
   openChannel,
@@ -28,7 +17,6 @@ import {
 } from "@/lib/presenter/channel";
 import Link from "next/link";
 import { VoxIcon } from "@/components/brand/VoxIcon";
-import { ItemContent } from "@/components/present/ItemContent";
 import { PresentEmpty } from "@/components/present/PresentEmpty";
 import { stripHtml, previewSnippet } from "@/lib/editor/html";
 import {
@@ -37,6 +25,8 @@ import {
   type PresentSurface,
 } from "@/lib/presenter/theme";
 import { PresentControlBar } from "@/components/present/PresentControlBar";
+import { CommentAll, CommentByTopic, type CommentMode } from "@/components/present/SlideComment";
+import { flattenTopics } from "@/lib/presenter/topics";
 import { ProjectionStatus } from "@/components/present/ProjectionStatus";
 import {
   useFullscreen,
@@ -70,6 +60,33 @@ interface PresentSlidesProps {
   backHref: string;
 }
 
+// Visão do comentário (Tudo / Por tópico), lembrada entre apresentações.
+const MODE_KEY = "vox.present.comment-mode";
+const MODE_EVENT = "vox:comment-mode";
+function subscribeMode(cb: () => void) {
+  window.addEventListener(MODE_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(MODE_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+function readMode(): CommentMode {
+  try {
+    return localStorage.getItem(MODE_KEY) === "topico" ? "topico" : "tudo";
+  } catch {
+    return "tudo";
+  }
+}
+function writeMode(m: CommentMode) {
+  try {
+    localStorage.setItem(MODE_KEY, m);
+  } catch {
+    // sem localStorage: vale só nesta tela
+  }
+  window.dispatchEvent(new Event(MODE_EVENT));
+}
+
 export function PresentSlides({
   sermonId,
   title,
@@ -89,6 +106,16 @@ export function PresentSlides({
   const total = slides.length;
   const current = slides[index];
   const next = slides[index + 1];
+
+  const commentMode = useSyncExternalStore(subscribeMode, readMode, () => "tudo" as CommentMode);
+  const topics = flattenTopics(current?.comment_items?.sessions);
+  // No modo "Por tópico", blocos longos viram subpontos (um por parágrafo).
+  const steps = flattenTopics(current?.comment_items?.sessions, { splitLong: true });
+  // Tópico volta ao primeiro quando o slide muda.
+  const [topicState, setTopicState] = useState<{ slideId: string | undefined; idx: number }>({ slideId: undefined, idx: 0 });
+  const topicIdx = topicState.slideId === current?.id ? topicState.idx : 0;
+  const setTopicIdx = useCallback((idx: number) => setTopicState({ slideId: current?.id, idx }), [current?.id]);
+  const byTopic = commentMode === "topico" && topics.length > 0;
 
   const goNext = useCallback(
     () => setIndex((i) => Math.max(0, Math.min(i + 1, total - 1))),
@@ -247,21 +274,52 @@ export function PresentSlides({
               }}
             >
               <div
-                className="shrink-0 px-5 py-3"
+                className="shrink-0 px-5 py-2.5 flex items-center justify-between gap-3"
                 style={{ borderBottom: `1px solid ${surface.border}` }}
               >
                 <p className="vox-eyebrow" style={{ color: surface.muted }}>
                   Comentário do slide
                 </p>
+                {topics.length > 0 ? (
+                  <div role="group" aria-label="Visão do comentário" className="inline-flex rounded-md p-0.5" style={{ border: `1px solid ${surface.border}` }}>
+                    {(["tudo", "topico"] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => writeMode(m)}
+                        aria-pressed={commentMode === m}
+                        className="rounded-sm px-2.5 py-1 text-xs transition-colors"
+                        style={{
+                          background: commentMode === m ? (surface.isDark ? "rgba(255,255,255,0.12)" : "var(--vox-forest-soft)") : "transparent",
+                          color: commentMode === m ? surface.ink : surface.muted,
+                          fontWeight: commentMode === m ? 600 : 400,
+                        }}
+                      >
+                        {m === "tudo" ? "Tudo" : "Por tópico"}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
 
-              <div className="flex-1 overflow-y-auto min-h-0 px-5 py-5">
-                <SlideCommentRender
-                  slide={current}
-                  size={noteSize}
-                  surface={surface}
-                />
-              </div>
+              {byTopic ? (
+                <div className="flex-1 min-h-0 px-5 py-4">
+                  <CommentByTopic topics={steps} index={topicIdx} onIndex={setTopicIdx} surface={surface} />
+                </div>
+              ) : (
+                <div className="flex-1 overflow-y-auto min-h-0 px-5 py-5">
+                  {topics.length > 0 ? (
+                    <CommentAll
+                      topics={topics}
+                      fontPx={NOTE_SIZES[noteSize].px}
+                      lineHeight={NOTE_SIZES[noteSize].lh}
+                      surface={surface}
+                    />
+                  ) : (
+                    <SlideCommentRender slide={current} size={noteSize} surface={surface} />
+                  )}
+                </div>
+              )}
 
               <div
                 className="shrink-0 px-5 py-4"
@@ -289,7 +347,7 @@ export function PresentSlides({
         onPrev={goPrev}
         onNext={goNext}
         font={
-          showComment && total > 0
+          showComment && total > 0 && !byTopic
             ? {
               onSmaller: noteSmaller,
               onLarger: noteLarger,
@@ -328,96 +386,8 @@ function SlideCommentRender({
   if (!slide) return null;
   const scale = NOTE_SIZES[size];
 
-  // Este painel é a tela do apresentador, não a projeção. Mostra TUDO, inclusive
-  // notas pessoais (que a audiência nunca vê) — do contrário um manuscrito de
-  // folha em branco, cujos itens são todos `notas_pessoais`, aparece vazio.
-  const sessionsWithContent = (slide.comment_items?.sessions ?? [])
-    .map((session) => ({
-      session,
-      items: session.items.filter((i) => stripHtml(i.content).trim()),
-    }))
-    .filter((s) => s.items.length > 0);
-
-  if (sessionsWithContent.length > 0) {
-    return (
-      <div>
-        {sessionsWithContent.map(({ session, items }, sIdx) => (
-          <section
-            key={session.id}
-            className={`relative pl-[19px] ${sIdx > 0 ? "mt-8" : ""}`}
-          >
-            {/* Mesmo código visual da construção: barra vertical no papel da
-                sessão, ponto + rótulo na cor do bloco. Consultar durante a fala
-                usa a mesma pista de cor de quem escreveu. */}
-            <span
-              aria-hidden
-              className="absolute left-0 top-0 bottom-0 w-[3px] rounded-full"
-              style={{ background: sessionRoleColor(session.role, surface.isDark, sIdx) }}
-            />
-            {session.title ? (
-              <h3
-                className="vox-eyebrow mb-4"
-                style={{
-                  color: sessionRoleColor(session.role, surface.isDark, sIdx),
-                  fontSize: "12px",
-                }}
-              >
-                {session.title}
-              </h3>
-            ) : null}
-            <div className="space-y-5">
-              {items.map((item) => {
-                const t = getBlockType(item.type);
-                if (!t) return null;
-                const isScripture = item.type === "texto_biblico";
-                const isQuote = item.type === "citacao";
-                const verbatim = isScripture || isQuote;
-                const tone = blockColor(t.id, surface.isDark);
-                return (
-                  <div key={item.id}>
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span
-                        aria-hidden
-                        className="inline-block size-1.5 rounded-full shrink-0"
-                        style={{ background: tone }}
-                      />
-                      <p
-                        className="vox-eyebrow"
-                        style={{ color: tone, fontSize: "11px" }}
-                      >
-                        {t.label}
-                      </p>
-                      {!VISIBLE_TYPES.has(item.type) ? (
-                        <span className="vox-mono text-xs" style={{ color: surface.muted }}>
-                          só você
-                        </span>
-                      ) : null}
-                    </div>
-                    <ItemContent
-                      onDarkSurface={surface.isDark}
-                      html={item.content}
-                      style={{
-                        // Trecho pra ler em voz alta mantém o serif em itálico;
-                        // nota de apoio vai na fonte de UI, que se lê de relance.
-                        fontFamily: verbatim
-                          ? "var(--vox-font-display)"
-                          : "var(--vox-font-ui)",
-                        fontStyle: verbatim ? "italic" : "normal",
-                        fontSize: `${scale.px}px`,
-                        lineHeight: scale.lh,
-                        color: isScripture ? "var(--vox-gold)" : surface.ink,
-                      }}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        ))}
-      </div>
-    );
-  }
-
+  // Comentário estruturado vai por CommentAll/CommentByTopic; aqui só o
+  // legado (texto puro) e o vazio.
   if (slide.comment) {
     return (
       <p
