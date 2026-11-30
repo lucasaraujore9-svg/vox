@@ -265,6 +265,7 @@ export function PresenterControl({
       </main>
 
       <PresentControlBar
+        timer
         surface={surface}
         theme={theme}
         index={index}

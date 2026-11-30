@@ -281,6 +281,7 @@ export function PresentSlides({
       )}
 
       <PresentControlBar
+        timer
         surface={surface}
         theme={theme}
         index={index}

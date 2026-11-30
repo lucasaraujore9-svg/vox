@@ -24,6 +24,7 @@ import { ItemContent } from "@/components/present/ItemContent";
 import { PresentEmpty } from "@/components/present/PresentEmpty";
 import { surfaceFor, usePresentTheme } from "@/lib/presenter/theme";
 import { PresentControlBar } from "@/components/present/PresentControlBar";
+import { PresentTimerReadout } from "@/components/present/PresentTimer";
 import {
   filledItems,
   useFullscreen,
@@ -176,7 +177,9 @@ export function PresentSessions({
               {" "}· {frameworkName} · {bibleRef || title}
             </span>
           </p>
-          <p className="text-sm truncate min-w-0" style={{ color: surface.muted }}>
+          {/* A barra de baixo some sozinha no teleprompter: o restante fica aqui. */}
+          <PresentTimerReadout timerKey={backHref} surface={surface} />
+          <p className="text-sm truncate min-w-0 ml-auto" style={{ color: surface.muted }}>
             {nextSession ? (
               <>
                 Próximo:{" "}
@@ -272,6 +275,7 @@ export function PresentSessions({
       </main>
 
       <PresentControlBar
+        timer
         surface={surface}
         theme={theme}
         index={index}

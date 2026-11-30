@@ -13,6 +13,7 @@ import {
   type PresentTheme,
 } from "@/lib/presenter/theme";
 import { presentKeysHint } from "@/components/present/present-screen";
+import { PresentTimerButton } from "@/components/present/PresentTimer";
 
 interface FontControl {
   onSmaller: () => void;
@@ -38,6 +39,8 @@ interface PresentControlBarProps {
   onExit?: () => void;
   /** Ações próprias do modo, entre o contador e o tamanho do texto. */
   children?: ReactNode;
+  /** Mostra o timer de quem apresenta (nunca nas telas de projeção). */
+  timer?: boolean;
   className?: string;
 }
 
@@ -56,6 +59,7 @@ export function PresentControlBar({
   backHref,
   onExit,
   children,
+  timer = false,
   className = "",
 }: PresentControlBarProps) {
   const dark = theme === "escuro";
@@ -106,6 +110,8 @@ export function PresentControlBar({
       </div>
 
       <div className="flex items-center gap-1 shrink-0" style={{ color: surface.soft }}>
+        {/* backHref = /sermons/<id>: um timer por esboço, compartilhado entre abas. */}
+        {timer ? <PresentTimerButton timerKey={backHref} surface={surface} className={btn} /> : null}
         {children}
         {font ? (
           <>
