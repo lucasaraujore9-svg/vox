@@ -5,7 +5,8 @@
 // abrir uma nota troca para o editor em tela cheia, com "Notas" para voltar.
 // O cabeçalho mora aqui porque "Nova nota" mexe no estado da lista.
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { createSaveScheduler, type SaveScheduler } from "@/lib/offline/save-scheduler";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -97,48 +98,68 @@ export function NotesWorkspace({
           ? "Salvo"
           : "";
 
+  // Auto-save com debounce que não perde a última edição: o valor pendente
+  // leva o id da nota, então trocar de nota (ou sair da tela) grava a nota
+  // anterior na hora em vez de descartar o rascunho.
+  type PendingNote = { id: string; title: string; content: string };
+  const schedulerRef = useRef<SaveScheduler<PendingNote> | null>(null);
+  const selectedIdRef = useRef(selectedId);
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
+
+  useEffect(() => {
+    const scheduler = createSaveScheduler<PendingNote>(async (v) => {
+      const result = await updateNoteAction(v);
+      const isCurrent = selectedIdRef.current === v.id;
+      if (result.ok) {
+        setNotes((prev) =>
+          prev.map((n) =>
+            n.id === v.id
+              ? { ...n, title: v.title, content: v.content, updated_at: new Date().toISOString() }
+              : n
+          )
+        );
+        if (isCurrent) setSavingStatus("saved");
+      } else {
+        toast.error("Falha ao salvar nota", { description: result.error });
+        if (isCurrent) setSavingStatus("error");
+      }
+    }, AUTOSAVE_DELAY);
+    schedulerRef.current = scheduler;
+    function onBeforeUnload(e: BeforeUnloadEvent) {
+      if (!scheduler.hasPending()) return;
+      void scheduler.flush();
+      e.preventDefault();
+      e.returnValue = "";
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      void scheduler.flush();
+    };
+  }, []);
+
+  function schedule(title: string, content: string) {
+    if (!selected) return;
+    schedulerRef.current?.schedule({ id: selected.id, title, content });
+  }
+
   function editTitle(value: string) {
     setDraftTitle(value);
     setSavingStatus("idle");
+    schedule(value, draftContent);
   }
 
   function editContent(value: string) {
     setDraftContent(value);
     setSavingStatus("idle");
+    schedule(draftTitle, value);
   }
 
-  useEffect(() => {
-    if (!selected) return;
-    if (draftTitle === selected.title && draftContent === selected.content) return;
-    const timer = setTimeout(async () => {
-      const result = await updateNoteAction({
-        id: selected.id,
-        title: draftTitle,
-        content: draftContent,
-      });
-      if (result.ok) {
-        setNotes((prev) =>
-          prev.map((n) =>
-            n.id === selected.id
-              ? {
-                  ...n,
-                  title: draftTitle,
-                  content: draftContent,
-                  updated_at: new Date().toISOString(),
-                }
-              : n
-          )
-        );
-        setSavingStatus("saved");
-      } else {
-        toast.error("Falha ao salvar nota", { description: result.error });
-        setSavingStatus("error");
-      }
-    }, AUTOSAVE_DELAY);
-    return () => clearTimeout(timer);
-  }, [draftTitle, draftContent, selected]);
-
   function selectNote(id: string) {
+    // Grava a nota que estava aberta antes de trocar.
+    void schedulerRef.current?.flush();
     setSelectedId(id);
     setShowOnMobile("editor");
   }
@@ -185,6 +206,8 @@ export function NotesWorkspace({
   }
 
   async function archive(note: NoteSummary) {
+    // Grava a edição pendente antes de a nota sair da lista.
+    await schedulerRef.current?.flush();
     const result = note.archived_at
       ? await unarchiveNoteAction(note.id)
       : await archiveNoteAction(note.id);
@@ -200,6 +223,8 @@ export function NotesWorkspace({
 
   async function permaDelete(note: NoteSummary) {
     if (!confirm(`Apagar "${note.title}" permanentemente? Sem volta.`)) return;
+    // Nota indo embora: descarta o rascunho pendente em vez de gravar.
+    if (selectedId === note.id) schedulerRef.current?.cancel();
     const result = await permanentDeleteNoteAction(note.id);
     if (!result.ok) {
       toast.error("Erro ao apagar", { description: result.error });
@@ -212,6 +237,8 @@ export function NotesWorkspace({
   }
 
   async function promote(note: NoteSummary) {
+    // O esboço nasce do conteúdo salvo: grava a edição pendente primeiro.
+    await schedulerRef.current?.flush();
     const result = await promoteNoteToSermonAction(note.id);
     if (!result.ok) {
       toast.error("Erro ao promover", { description: result.error });
