@@ -46,12 +46,21 @@ export function LinkSeriesDialog({
   const [busy, setBusy] = useState(false);
   const router = useRouter();
 
+  // Reseta o formulário quando o diálogo abre (ajuste no render, na
+  // transição fechado -> aberto, em vez de setState síncrono num efeito).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setSelected(currentSeriesId);
+      setCreating(false);
+      setNewTitle("");
+      setNewParent(null);
+    }
+  }
+
   useEffect(() => {
     if (!open) return;
-    setSelected(currentSeriesId);
-    setCreating(false);
-    setNewTitle("");
-    setNewParent(null);
     fetch("/api/series-and-courses", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { series: [] }))
       .then((data: { series?: SeriesFlat[] }) => setSeries(data.series ?? []))

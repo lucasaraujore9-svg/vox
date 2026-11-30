@@ -7,7 +7,6 @@
 //   - "mono"     → impressão 1 cor
 
 import Image from "next/image";
-import { cn } from "@/lib/utils";
 
 export type WordmarkVariant = "default" | "dark" | "gold" | "mono";
 

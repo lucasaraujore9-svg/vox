@@ -12,7 +12,7 @@ interface Props {
 function renderInline(text: string, keyBase: string): React.ReactNode[] {
   // Tokeniza em segmentos com **negrito**, *itálico* e texto puro
   const tokens: React.ReactNode[] = [];
-  let remaining = text;
+  const remaining = text;
   let i = 0;
   const re = /\*\*([^*]+)\*\*|\*([^*]+)\*/g;
   let lastIndex = 0;

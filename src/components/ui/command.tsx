@@ -39,12 +39,15 @@ function CommandDialog({
   children,
   className,
   showCloseButton = false,
+  shouldFilter,
   ...props
 }: React.ComponentProps<typeof Dialog> & {
   title?: string
   description?: string
   className?: string
   showCloseButton?: boolean
+  /** false quando a busca já vem filtrada do servidor (cmdk não refiltra). */
+  shouldFilter?: boolean
 }) {
   return (
     <Dialog {...props}>
@@ -62,7 +65,7 @@ function CommandDialog({
         {/* cmdk requer um <Command> em volta de Input/List/etc., sem ele,
            CommandPrimitive.Input quebra com "Command must be used within Command Provider"
            e o atalho ⌘B vira um erro de runtime. */}
-        <Command className="bg-transparent">{children}</Command>
+        <Command className="bg-transparent" shouldFilter={shouldFilter}>{children}</Command>
       </DialogContent>
     </Dialog>
   )

@@ -12,7 +12,7 @@
 
 import { BibleVersionPicker } from "@/components/bible/BibleVersionSelect";
 import { useDefaultBibleVersion } from "@/components/bible/BibleVersionProvider";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -68,11 +68,23 @@ export function BibleSidePanel({ trigger, defaultReference }: BibleSidePanelProp
   const [debounced, setDebounced] = useState(defaultReference ?? "");
   const defaultVersion = useDefaultBibleVersion();
   const [version, setVersion] = useState<BibleVersionId>(defaultVersion);
-  const [refData, setRefData] = useState<RefData | null>(null);
-  const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [history, setHistory] = useState<string[]>([]);
-  const lastQueryRef = useRef("");
+  // Resultado guardado com a chave da consulta: "carregando" e "vazio" são
+  // derivados no render (sem setState síncrono dentro do efeito).
+  const [result, setResult] = useState<{
+    key: string;
+    ref: RefData | null;
+    search: SearchResult | null;
+  } | null>(null);
+  // Histórico lido do localStorage na criação (só aparece com o painel aberto).
+  const [history, setHistory] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
 
   // Atalho de teclado ⌘⇧B
   useEffect(() => {
@@ -88,17 +100,6 @@ export function BibleSidePanel({ trigger, defaultReference }: BibleSidePanelProp
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  // Carrega histórico do localStorage
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const raw = localStorage.getItem(HISTORY_KEY);
-      if (raw) setHistory(JSON.parse(raw));
-    } catch {
-      // ignora
-    }
   }, []);
 
   function saveHistory(ref: string) {
@@ -120,59 +121,45 @@ export function BibleSidePanel({ trigger, defaultReference }: BibleSidePanelProp
   }, [query]);
 
   // Busca / referência
+  const trimmed = debounced.trim();
+  const parsedRef = trimmed ? findFirstReference(trimmed) : null;
+  const lookup = !trimmed
+    ? null
+    : parsedRef
+      ? { kind: "ref" as const, key: `${version}|ref|${parsedRef.canonical}`, canonical: parsedRef.canonical }
+      : trimmed.length >= MIN_SEARCH
+        ? { kind: "search" as const, key: `${version}|q|${trimmed}`, q: trimmed }
+        : null;
+  const lookupKey = lookup?.key ?? null;
+  const current = result && result.key === lookupKey ? result : null;
+  const refData = current?.ref ?? null;
+  const searchResults = current?.search ?? null;
+  const loading = lookupKey !== null && !current;
+
   useEffect(() => {
-    if (!debounced.trim()) {
-      setRefData(null);
-      setSearchResults(null);
-      return;
-    }
-    const cacheKey = `${version}|${debounced}`;
-    if (cacheKey === lastQueryRef.current) return;
-    lastQueryRef.current = cacheKey;
-
-    const parsedRef = findFirstReference(debounced);
+    if (!lookup) return;
     const controller = new AbortController();
-    setLoading(true);
-
-    if (parsedRef) {
-      // Busca a referência
-      fetch(
-        `/api/bible?version=${version}&reference=${encodeURIComponent(
-          parsedRef.canonical
-        )}`,
-        { signal: controller.signal }
-      )
-        .then((r) => (r.ok ? r.json() : Promise.reject(r)))
-        .then((data: RefData) => {
-          setRefData(data);
-          setSearchResults(null);
-          saveHistory(parsedRef.canonical);
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setRefData(null);
-        })
-        .finally(() => setLoading(false));
-    } else if (debounced.length >= MIN_SEARCH) {
-      // Busca por palavra
-      fetch(
-        `/api/bible/search?version=${version}&q=${encodeURIComponent(debounced)}`,
-        { signal: controller.signal }
-      )
-        .then((r) => (r.ok ? r.json() : Promise.reject(r)))
-        .then((data: SearchResult) => {
-          setSearchResults(data);
-          setRefData(null);
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setSearchResults(null);
-        })
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-
+    const url =
+      lookup.kind === "ref"
+        ? `/api/bible?version=${version}&reference=${encodeURIComponent(lookup.canonical)}`
+        : `/api/bible/search?version=${version}&q=${encodeURIComponent(lookup.q)}`;
+    fetch(url, { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r)))
+      .then((data: RefData | SearchResult) => {
+        if (lookup.kind === "ref") {
+          setResult({ key: lookup.key, ref: data as RefData, search: null });
+          saveHistory(lookup.canonical);
+        } else {
+          setResult({ key: lookup.key, ref: null, search: data as SearchResult });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({ key: lookup.key, ref: null, search: null });
+      });
     return () => controller.abort();
-  }, [debounced, version]);
+    // lookup é derivado de lookupKey; a chave basta como dependência.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lookupKey]);
 
   const copy = useCallback((text: string, label: string) => {
     navigator.clipboard

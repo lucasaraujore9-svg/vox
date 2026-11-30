@@ -2,7 +2,7 @@
 
 // Hook genérico pra buscar uma referência bíblica via /api/bible com cache local.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { BibleVersionId } from "@/lib/bible/versions";
 
 interface BibleVerseResponse {
@@ -27,27 +27,13 @@ export function useBibleReference(
   reference: string | null | undefined,
   version: BibleVersionId
 ): UseBibleReferenceState {
-  const [state, setState] = useState<UseBibleReferenceState>({
-    data: null,
-    loading: false,
-    error: null,
-  });
-  const lastKey = useRef<string | null>(null);
+  // Resultado guardado com a chave da consulta; cache e "carregando" são
+  // derivados no render (sem setState síncrono dentro do efeito).
+  const key = reference ? `${version}|${reference}` : null;
+  const [result, setResult] = useState<{ key: string; data: BibleVerseResponse | null; error: string | null } | null>(null);
 
   useEffect(() => {
-    if (!reference) {
-      setState({ data: null, loading: false, error: null });
-      return;
-    }
-    const key = `${version}|${reference}`;
-    if (CACHE.has(key)) {
-      setState({ data: CACHE.get(key) ?? null, loading: false, error: null });
-      lastKey.current = key;
-      return;
-    }
-    if (lastKey.current === key) return;
-    lastKey.current = key;
-    setState({ data: null, loading: true, error: null });
+    if (!key || !reference || CACHE.has(key)) return;
     const controller = new AbortController();
     fetch(
       `/api/bible?version=${encodeURIComponent(version)}&reference=${encodeURIComponent(reference)}`,
@@ -62,21 +48,20 @@ export function useBibleReference(
       })
       .then((data) => {
         CACHE.set(key, data);
-        if (lastKey.current === key) {
-          setState({ data, loading: false, error: null });
-        }
+        setResult({ key, data, error: null });
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
-        setState({
-          data: null,
-          loading: false,
-          error: err instanceof Error ? err.message : "Erro",
-        });
+        setResult({ key, data: null, error: err instanceof Error ? err.message : "Erro" });
       });
     return () => controller.abort();
-  }, [reference, version]);
+  }, [key, reference, version]);
 
+  let state: UseBibleReferenceState;
+  if (!key) state = { data: null, loading: false, error: null };
+  else if (CACHE.has(key)) state = { data: CACHE.get(key) ?? null, loading: false, error: null };
+  else if (result?.key === key) state = { data: result.data, loading: false, error: result.error };
+  else state = { data: null, loading: true, error: null };
   return state;
 }
 

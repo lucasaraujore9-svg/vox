@@ -4,7 +4,7 @@
 // Lista cronológica de snapshots, cada um com data + nota + word_count.
 // Click "Restaurar" → confirmação inline → chamada saveAndRestore.
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
   Dialog,
   DialogContent,
@@ -68,12 +68,11 @@ export function VersionsDialog({
     }
   }
 
-  useEffect(() => {
-    if (!open) return;
-    void refreshVersions();
-    // refreshVersions é estável dentro deste componente (não passa em deps).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, sermonId]);
+  // Recarrega a lista ao abrir (no evento, não num efeito).
+  function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (next) void refreshVersions();
+  }
 
   function handleSave() {
     setError(null);
@@ -111,10 +110,10 @@ export function VersionsDialog({
 
   return (
     <>
-      <span onClick={() => setOpen(true)} className="contents">
+      <span onClick={() => handleOpenChange(true)} className="contents">
         {trigger}
       </span>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Versões do manuscrito</DialogTitle>

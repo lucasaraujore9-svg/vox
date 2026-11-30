@@ -7,7 +7,7 @@
 
 import { BibleVersionPicker } from "@/components/bible/BibleVersionSelect";
 import { useDefaultBibleVersion } from "@/components/bible/BibleVersionProvider";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   CommandDialog,
   CommandEmpty,
@@ -45,10 +45,10 @@ export function BiblePalette() {
   const [debounced, setDebounced] = useState("");
   const defaultVersion = useDefaultBibleVersion();
   const [version, setVersion] = useState<BibleVersionId>(defaultVersion);
-  const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
-  const [searchLoading, setSearchLoading] = useState(false);
+  // Resultado guardado com a chave da busca que o produziu: "carregando" e
+  // "sem resultado" são derivados no render, sem setState síncrono no efeito.
+  const [search, setSearch] = useState<{ key: string; data: SearchResult | null } | null>(null);
   const router = useRouter();
-  const lastSearchRef = useRef<string>("");
 
   // Atalho Cmd+Shift+B / Ctrl+Shift+B, Shift evita conflito com o "negrito"
   // do TipTap (⌘B) dentro do editor de sermão.
@@ -85,33 +85,27 @@ export function BiblePalette() {
   const refState = useBibleReference(referenceQuery, version);
 
   // Busca textual (quando não casa referência)
+  const searchKey =
+    !debounced || parsedRef || debounced.length < MIN_SEARCH ? null : `${version}|${debounced}`;
+  const searchResults = search && search.key === searchKey ? search.data : null;
+  const searchLoading = searchKey !== null && search?.key !== searchKey;
+
   useEffect(() => {
-    if (!debounced || parsedRef || debounced.length < MIN_SEARCH) {
-      setSearchResults(null);
-      return;
-    }
-    const cacheKey = `${version}|${debounced}`;
-    if (cacheKey === lastSearchRef.current) return;
-    lastSearchRef.current = cacheKey;
+    if (!searchKey) return;
     const controller = new AbortController();
-    setSearchLoading(true);
-    fetch(
-      `/api/bible/search?version=${version}&q=${encodeURIComponent(debounced)}`,
-      { signal: controller.signal }
-    )
+    const q = searchKey.slice(searchKey.indexOf("|") + 1);
+    const v = searchKey.slice(0, searchKey.indexOf("|"));
+    fetch(`/api/bible/search?version=${v}&q=${encodeURIComponent(q)}`, { signal: controller.signal })
       .then(async (r) => {
         if (!r.ok) throw new Error(`${r.status}`);
         return r.json();
       })
-      .then((data: SearchResult) => {
-        setSearchResults(data);
-      })
+      .then((data: SearchResult) => setSearch({ key: searchKey, data }))
       .catch(() => {
-        if (!controller.signal.aborted) setSearchResults(null);
-      })
-      .finally(() => setSearchLoading(false));
+        if (!controller.signal.aborted) setSearch({ key: searchKey, data: null });
+      });
     return () => controller.abort();
-  }, [debounced, parsedRef, version]);
+  }, [searchKey]);
 
   const handleNavigate = useCallback(
     (book: string, chapter: number) => {
@@ -126,6 +120,9 @@ export function BiblePalette() {
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
+      // Resultados já vêm filtrados da API (busca textual com acentos); o
+      // filtro do cmdk descartava todos os versículos.
+      shouldFilter={false}
       title="Busca bíblica"
       description="Digite uma referência (ex: Romanos 5:1) ou uma palavra (ex: graça)"
     >

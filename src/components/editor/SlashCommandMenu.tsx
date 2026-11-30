@@ -7,7 +7,7 @@
 // Não usa @tiptap/suggestion (não está instalado), implementação manual via
 // listener de selectionUpdate + posição do cursor.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import { VoxIcon, type VoxIconName } from "@/components/brand/VoxIcon";
@@ -22,6 +22,8 @@ interface SlashCommandMenuProps {
 }
 
 // Retorno ignorado: os comandos do TipTap devolvem boolean, os async devolvem Promise.
+const noopSubscribe = () => () => {};
+
 type CommandHandler = (editor: Editor) => unknown;
 
 interface SlashItem {
@@ -151,15 +153,14 @@ export function SlashCommandMenu({
   editor,
   bibleVersion = "acf",
 }: SlashCommandMenuProps) {
-  const [mounted, setMounted] = useState(false);
+  // Portal só no cliente: true após hidratar, sem setState em efeito.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const [filter, setFilter] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
   // Posição no documento onde o "/" foi digitado, usada para substituir.
   const slashStartRef = useRef<number | null>(null);
-
-  useEffect(() => setMounted(true), []);
 
   const allItems = makeItems(bibleVersion);
   const items = filter
